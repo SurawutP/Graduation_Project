@@ -343,7 +343,7 @@ function Map() {
   const [showPopup, setShowPopup] = useState(false);
   const [selectedProvince, setSelectedProvince] = useState("");
   const mapRef = useRef();
-
+  const [isAreaError, setIsAreaError] = useState(false);
   // Load initial markers
   useEffect(() => {
     fetch("http://localhost:3001/api/pm25")
@@ -789,7 +789,7 @@ function Map() {
               ))}
             </select>
           </div>
-          
+
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700">
               ขนาดพื้นที่ (ไร่)
@@ -799,13 +799,33 @@ function Map() {
               min="1"
               max="10000"
               value={selectedMarker?.area ?? ""}
-              onChange={(e) =>
-                updateMarker(selectedId, { area: e.target.value })
-              }
+              onChange={(e) => {
+                const value = e.target.value;
+                updateMarker(selectedId, { area: value });
+
+                // ตรวจสอบ error
+                const num = Number(value);
+                if (num < 1 || num > 10000) {
+                  setIsAreaError(true);
+                } else {
+                  setIsAreaError(false);
+                }
+              }}
               disabled={!selectedId}
               placeholder={selectedMarker ? "" : "เลือกหมุดก่อน"}
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 focus:ring-2 focus:ring-zinc-600 focus:outline-none disabled:bg-zinc-100"
+              className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none disabled:bg-zinc-100
+              ${
+                isAreaError
+                  ? "border-red-500 focus:ring-red-500"
+                  : "border-zinc-300 focus:ring-zinc-600"
+              }
+          `}
             />
+            {isAreaError && (
+              <p className="mt-1 text-sm text-red-500">
+                ❌ กรุณากรอกค่าระหว่าง 1 - 10,000 ไร่ เท่านั้น
+              </p>
+            )}
           </div>
           <div className="flex gap-2">
             <button
