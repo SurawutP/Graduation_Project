@@ -1,0 +1,374 @@
+{
+  "info": {
+    "name": "Air Quality Management System API",
+    "description": "API Collection for Air Quality Management System - PM2.5 Monitoring and Data Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001/api",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullname\": \"John Doe\",\n  \"username\": \"john_doe\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new user in the system"
+          },
+          "response": []
+        },
+        {
+          "name": "Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const responseJson = pm.response.json();",
+                  "    if (responseJson.success && responseJson.data.token) {",
+                  "        pm.collectionVariables.set('jwt_token', responseJson.data.token);",
+                  "        console.log('JWT Token saved: ' + responseJson.data.token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john_doe\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Login user and get JWT token"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/profile",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "profile"]
+            },
+            "description": "Get current user profile information"
+          },
+          "response": []
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"password123\",\n  \"newPassword\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/change-password",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "change-password"]
+            },
+            "description": "Change user password"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Data Management",
+      "item": [
+        {
+          "name": "Get PM2.5 Data",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/pm25",
+              "host": ["{{base_url}}"],
+              "path": ["pm25"]
+            },
+            "description": "Get all PM2.5 data from all areas"
+          },
+          "response": []
+        },
+        {
+          "name": "Save Data",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"area\": {\n    \"lat\": 13.7563,\n    \"lng\": 100.5018,\n    \"location_name\": \"Bangkok Test Area\",\n    \"area_rail\": \"5.0\",\n    \"measure_time\": \"2024-01-01T12:00:00.000Z\",\n    \"created_at\": \"2024-01-01T12:00:00.000Z\"\n  },\n  \"box_model\": {\n    \"officer_id\": 1,\n    \"pm25_min\": 25.5,\n    \"pm25_max\": 45.8,\n    \"stability_class\": \"A\",\n    \"created_at\": \"2024-01-01T12:00:00.000Z\"\n  },\n  \"dispersion_area\": {\n    \"max_distance\": 1000,\n    \"red_zone\": \"High pollution zone coordinates\",\n    \"green_zone\": \"Safe zone coordinates\",\n    \"orange_zone\": \"Moderate zone coordinates\",\n    \"created_at\": \"2024-01-01T12:00:00.000Z\"\n  },\n  \"open_meteo\": {\n    \"officer_id\": 1,\n    \"record_datetime\": \"2024-01-01T12:00:00.000Z\",\n    \"avg_wind_speed\": 5.5,\n    \"wind_direction\": 180,\n    \"mixing_height\": 1500,\n    \"cloud_cover\": 0.3,\n    \"diffuse_radiation\": 120.5,\n    \"created_at\": \"2024-01-01T12:00:00.000Z\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/save-data",
+              "host": ["{{base_url}}"],
+              "path": ["save-data"]
+            },
+            "description": "Save area data, box model, dispersion area, and meteorological data"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Area",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lat\": 13.7600,\n  \"lng\": 100.5100,\n  \"location_name\": \"Updated Bangkok Area\",\n  \"area_rail\": \"6.0\",\n  \"measure_time\": \"2024-01-02T12:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/update-area/:id",
+              "host": ["{{base_url}}"],
+              "path": ["update-area", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Area ID to update"
+                }
+              ]
+            },
+            "description": "Update existing area information"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Area",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/delete-area/:id",
+              "host": ["{{base_url}}"],
+              "path": ["delete-area", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Area ID to delete"
+                }
+              ]
+            },
+            "description": "Delete area and all related data"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Officer Management",
+      "item": [
+        {
+          "name": "Get All Officers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/officers",
+              "host": ["{{base_url}}"],
+              "path": ["officers"]
+            },
+            "description": "Get list of all officers"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Officer by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/officers/:id",
+              "host": ["{{base_url}}"],
+              "path": ["officers", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1",
+                  "description": "Officer ID"
+                }
+              ]
+            },
+            "description": "Get specific officer information"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Officer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullname\": \"Jane Smith\",\n  \"username\": \"jane_smith\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/officers",
+              "host": ["{{base_url}}"],
+              "path": ["officers"]
+            },
+            "description": "Create new officer account"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Officer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullname\": \"Jane Updated Smith\",\n  \"username\": \"jane_smith_updated\",\n  \"password\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/officers/:id",
+              "host": ["{{base_url}}"],
+              "path": ["officers", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2",
+                  "description": "Officer ID to update"
+                }
+              ]
+            },
+            "description": "Update officer information"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Officer",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/officers/:id",
+              "host": ["{{base_url}}"],
+              "path": ["officers", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "2",
+                  "description": "Officer ID to delete"
+                }
+              ]
+            },
+            "description": "Delete officer account (cannot delete own account)"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

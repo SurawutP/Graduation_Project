@@ -1,0 +1,139 @@
+const officerModel = require("../models/officerModel");
+const { generateToken } = require("../utils/jwtHelper");
+const { sendSuccess, sendError } = require("../utils/responseHelper");
+
+const register = async (req, res) => {
+  try {
+    const { fullname, username, password } = req.body;
+
+    if (!fullname || !username || !password) {
+      return sendError(res, "กรุณากรอกข้อมูลให้ครบถ้วน", 400);
+    }
+
+    if (password.length < 6) {
+      return sendError(res, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร", 400);
+    }
+
+    const existingOfficer = await officerModel.findByUsername(username);
+    if (existingOfficer) {
+      return sendError(res, "ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว", 400);
+    }
+
+    const result = await officerModel.create({ fullname, username, password });
+
+    return sendSuccess(
+      res,
+      {
+        id: result.insertId,
+        fullname,
+        username
+      },
+      "ลงทะเบียนสำเร็จ",
+      201
+    );
+  } catch (error) {
+    console.error("Register error:", error);
+    return sendError(res, "เกิดข้อผิดพลาดในการลงทะเบียน", 500, error);
+  }
+};
+
+const login = async (req, res) => {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return sendError(res, "กรุณากรอก username และ password", 400);
+    }
+
+    const officer = await officerModel.findByUsername(username);
+    if (!officer) {
+      return sendError(res, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
+    }
+
+    const isPasswordValid = await officerModel.verifyPassword(password, officer.password);
+    if (!isPasswordValid) {
+      return sendError(res, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
+    }
+
+    const token = generateToken({
+      id: officer.id,
+      username: officer.username,
+      fullname: officer.fullname
+    });
+
+    return sendSuccess(
+      res,
+      {
+        token,
+        officer: {
+          id: officer.id,
+          fullname: officer.fullname,
+          username: officer.username
+        }
+      },
+      "เข้าสู่ระบบสำเร็จ"
+    );
+  } catch (error) {
+    console.error("Login error:", error);
+    return sendError(res, "เกิดข้อผิดพลาดในการเข้าสู่ระบบ", 500, error);
+  }
+};
+
+const getProfile = async (req, res) => {
+  try {
+    const officer = await officerModel.findById(req.user.id);
+
+    if (!officer) {
+      return sendError(res, "ไม่พบข้อมูลผู้ใช้", 404);
+    }
+
+    return sendSuccess(res, officer);
+  } catch (error) {
+    console.error("Profile error:", error);
+    return sendError(res, "เกิดข้อผิดพลาดในการดึงข้อมูล", 500, error);
+  }
+};
+
+const changePassword = async (req, res) => {
+  try {
+    const { oldPassword, newPassword } = req.body;
+    const userId = req.user.id;
+
+    if (!oldPassword || !newPassword) {
+      return sendError(res, "กรุณากรอกรหัสผ่านเก่าและรหัสผ่านใหม่", 400);
+    }
+
+    if (newPassword.length < 6) {
+      return sendError(res, "รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร", 400);
+    }
+
+    const officer = await officerModel.findById(userId);
+    if (!officer) {
+      return sendError(res, "ไม่พบข้อมูลผู้ใช้", 404);
+    }
+
+    const fullOfficer = await officerModel.findByUsername(officer.username);
+    const isPasswordValid = await officerModel.verifyPassword(oldPassword, fullOfficer.password);
+    if (!isPasswordValid) {
+      return sendError(res, "รหัสผ่านเก่าไม่ถูกต้อง", 401);
+    }
+
+    await officerModel.updateById(userId, {
+      fullname: officer.fullname,
+      username: officer.username,
+      password: newPassword
+    });
+
+    return sendSuccess(res, null, "เปลี่ยนรหัสผ่านสำเร็จ");
+  } catch (error) {
+    console.error("Change password error:", error);
+    return sendError(res, "เกิดข้อผิดพลาดในการเปลี่ยนรหัสผ่าน", 500, error);
+  }
+};
+
+module.exports = {
+  register,
+  login,
+  getProfile,
+  changePassword
+};
