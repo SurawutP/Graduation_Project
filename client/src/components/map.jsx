@@ -154,11 +154,69 @@ async function getProvinceFromLatLng(lat, lng) {
       },
     });
     const js = res.data;
-    return js?.address?.state || "";
+    console.log("Full API response:", js); // Debug log
+    console.log("Address details:", js?.address); // Debug log
+
+    // Try multiple address fields
+    const possibleProvinces = [
+      js?.address?.state,
+      js?.address?.province,
+      js?.address?.county,
+      js?.address?.region,
+      js?.address?.administrative_area_level_1,
+    ].filter(Boolean);
+
+    console.log("Possible provinces from API:", possibleProvinces); // Debug log
+
+    return possibleProvinces[0] || "";
   } catch (err) {
     console.error("Error fetching province:", err);
     return "";
   }
+}
+
+// Function to find matching province name from TH_PROVINCES
+function findMatchingProvince(provinceFromApi) {
+  console.log("Trying to match province:", provinceFromApi); // Debug log
+
+  if (!provinceFromApi) return "";
+
+  // Direct match
+  if (TH_PROVINCES.includes(provinceFromApi)) {
+    console.log("Direct match found:", provinceFromApi);
+    return provinceFromApi;
+  }
+
+  // Try to find partial matches or variations
+  const matches = TH_PROVINCES.filter((province) => {
+    // Remove common suffixes/prefixes for better matching
+    const cleanApi = provinceFromApi
+      .replace(/จังหวัด|changwat|province|จ\.|จังหวัด/gi, "")
+      .trim();
+    const cleanProvince = province
+      .replace(/จังหวัด|changwat|province|จ\./gi, "")
+      .trim();
+
+    const isMatch =
+      cleanProvince.includes(cleanApi) ||
+      cleanApi.includes(cleanProvince) ||
+      cleanProvince.toLowerCase().includes(cleanApi.toLowerCase()) ||
+      cleanApi.toLowerCase().includes(cleanProvince.toLowerCase());
+
+    if (isMatch) {
+      console.log(
+        `Match found: API="${cleanApi}" -> Province="${cleanProvince}"`
+      );
+    }
+
+    return isMatch;
+  });
+
+  console.log("All matches found:", matches); // Debug log
+  const result = matches.length > 0 ? matches[0] : "";
+  console.log("Final matched province:", result); // Debug log
+
+  return result;
 }
 
 // Fly map to province location
@@ -202,7 +260,7 @@ function calculateRectangleBounds(lat, lng, areaRai) {
   const areaM2 = areaRai * 1600; // 1 rai = 1600 m²
   const sideLength = Math.sqrt(areaM2); // Assume square, side length in meters
   const metersPerDegree = 111139; // Approx. meters per degree of latitude/longitude
-  const halfSideLat = (sideLength / 2) / metersPerDegree; // Half side in degrees
+  const halfSideLat = sideLength / 2 / metersPerDegree; // Half side in degrees
   const halfSideLng = halfSideLat / Math.cos((lat * Math.PI) / 180); // Adjust for longitude
   const bounds = [
     [lat - halfSideLat, lng - halfSideLng], // Southwest corner
@@ -231,7 +289,9 @@ function calculateSubCircleCenters(lat, lng, radii, windDirection) {
   for (const fraction of fractions) {
     const distance = maxDistance * fraction; // Distance from marker for each center
     const deltaLat = (distance * Math.cos(rad)) / metersPerDegree;
-    const deltaLng = (distance * Math.sin(rad)) / (metersPerDegree * Math.cos((lat * Math.PI) / 180));
+    const deltaLng =
+      (distance * Math.sin(rad)) /
+      (metersPerDegree * Math.cos((lat * Math.PI) / 180));
     centers.push([lat + deltaLat, lng + deltaLng]);
   }
   return centers;
@@ -331,19 +391,45 @@ function Map() {
   const maxDateStr = maxDate.toISOString().slice(0, 10);
 
   const addMarker = async (latlng) => {
+    console.log("Adding marker at:", latlng); // Debug log
+
     const name = await getPlaceName(latlng.lat, latlng.lng);
-    const province = await getProvinceFromLatLng(latlng.lat, latlng.lng);
+    const provinceFromApi = await getProvinceFromLatLng(latlng.lat, latlng.lng);
+
+    console.log("Province from API:", provinceFromApi); // Debug log
+
+    const matchedProvince = findMatchingProvince(provinceFromApi);
+
+    console.log("Matched province:", matchedProvince); // Debug log
+
     const newMarker = {
       id: `temp-${Date.now()}`,
       lat: Number(latlng.lat.toFixed(6)),
       lng: Number(latlng.lng.toFixed(6)),
       name,
-      province,
+      province: matchedProvince,
       area: "",
       result: null,
     };
-    setMarkers((prev) => [...prev, newMarker]);
+
+    console.log("New marker created:", newMarker); // Debug log
+
+    setMarkers((prev) => {
+      const updated = [...prev, newMarker];
+      console.log("Updated markers list:", updated); // Debug log
+      return updated;
+    });
+
     setSelectedId(newMarker.id);
+
+    // Auto-update the province dropdown to show the matched province
+    if (matchedProvince) {
+      console.log("Setting selected province to:", matchedProvince); // Debug log
+      setSelectedProvince(matchedProvince);
+    } else {
+      console.log("No province matched, clearing selection"); // Debug log
+      setSelectedProvince("");
+    }
   };
 
   const removeMarker = async (id) => {
@@ -382,7 +468,11 @@ function Map() {
   const simulate = async () => {
     console.log("Starting simulation with:", { selectedId, date, hour });
     if (disableSimulateBtn) {
-      console.log("Simulation disabled: Past date/time selected", { date, hour, currentHour });
+      console.log("Simulation disabled: Past date/time selected", {
+        date,
+        hour,
+        currentHour,
+      });
       return alert("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
     }
 
@@ -408,7 +498,10 @@ function Map() {
     try {
       const response = await fetch(url);
       if (!response.ok) {
-        console.error("Fetch failed:", { status: response.status, statusText: response.statusText });
+        console.error("Fetch failed:", {
+          status: response.status,
+          statusText: response.statusText,
+        });
         throw new Error(`ไม่สามารถดึงข้อมูลสภาพอากาศ: ${response.statusText}`);
       }
       const js = await response.json();
@@ -418,7 +511,10 @@ function Map() {
         (t) => t === `${date}T${hour.toString().padStart(2, "0")}:00`
       );
       if (idx === -1) {
-        console.log("Hour not found:", { time: js.hourly?.time, selectedTime: `${date}T${hour.toString().padStart(2, "0")}:00` });
+        console.log("Hour not found:", {
+          time: js.hourly?.time,
+          selectedTime: `${date}T${hour.toString().padStart(2, "0")}:00`,
+        });
         throw new Error("ไม่พบข้อมูลชั่วโมงที่เลือก");
       }
 
@@ -453,11 +549,23 @@ function Map() {
       const pm25_min = parseFloat(0.36 * pm10_min).toFixed(1);
       const pm25_max = parseFloat(0.65 * pm10_max).toFixed(1);
       const level = getPMLevel(parseFloat(pm25_max));
-      console.log("PM values:", { pm10_min, pm10_max, pm25_min, pm25_max, level });
+      console.log("PM values:", {
+        pm10_min,
+        pm10_max,
+        pm25_min,
+        pm25_max,
+        level,
+      });
 
       // Calculate 5 sub-circles and max circle
-      const { subCircles: subCircleRadii, maxRadius } = calculateSubCircleRadii(U);
-      const subCircleCenters = calculateSubCircleCenters(marker.lat, marker.lng, subCircleRadii, dir);
+      const { subCircles: subCircleRadii, maxRadius } =
+        calculateSubCircleRadii(U);
+      const subCircleCenters = calculateSubCircleCenters(
+        marker.lat,
+        marker.lng,
+        subCircleRadii,
+        dir
+      );
       const subCirclePM25 = calculateSubCirclePM25(pm25_max, 5);
       const subCircles = subCircleRadii.map((radius, index) => {
         const pm25 = subCirclePM25[index];
@@ -497,39 +605,56 @@ function Map() {
 
       // Persist
       try {
-        const response = await axios.post("http://localhost:3001/api/save-data", {
-          area: {
-            lat: marker.lat,
-            lng: marker.lng,
-            location_name: marker.name,
-            area_rai: areaRai,
-            measure_time: `${hour.toString().padStart(2, "0")}:00:00`,
-            created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-          },
-          box_model: {
-            officer_id: 1,
-            pm25_min: newResult.pm25_min,
-            pm25_max: newResult.pm25_max,
-            created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-          },
-          dispersion_area: {
-            box_model_id: null,
-            max_distance: maxRadius,
-            dust_radius: maxRadius,
-            red_zone: subCircles[0]?.pm25,
-            green_zone: maxCircle.pm25,
-            orange_zone: subCircles[Math.floor(subCircles.length / 2)]?.pm25,
-            created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-          },
-          open_meteo: {
-            officer_id: 1,
-            record_datetime: `${date} ${hour.toString().padStart(2, "0")}:00:00`,
-            avg_wind_speed: newResult.U,
-            wind_direction: newResult.dir,
-            mixing_height: newResult.b,
-            created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-          },
-        });
+        const response = await axios.post(
+          "http://localhost:3001/api/save-data",
+          {
+            area: {
+              lat: marker.lat,
+              lng: marker.lng,
+              location_name: marker.name,
+              area_rai: areaRai,
+              measure_time: `${hour.toString().padStart(2, "0")}:00:00`,
+              created_at: new Date()
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " "),
+            },
+            box_model: {
+              officer_id: 1,
+              pm25_min: newResult.pm25_min,
+              pm25_max: newResult.pm25_max,
+              created_at: new Date()
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " "),
+            },
+            dispersion_area: {
+              box_model_id: null,
+              max_distance: maxRadius,
+              dust_radius: maxRadius,
+              red_zone: subCircles[0]?.pm25,
+              green_zone: maxCircle.pm25,
+              orange_zone: subCircles[Math.floor(subCircles.length / 2)]?.pm25,
+              created_at: new Date()
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " "),
+            },
+            open_meteo: {
+              officer_id: 1,
+              record_datetime: `${date} ${hour
+                .toString()
+                .padStart(2, "0")}:00:00`,
+              avg_wind_speed: newResult.U,
+              wind_direction: newResult.dir,
+              mixing_height: newResult.b,
+              created_at: new Date()
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " "),
+            },
+          }
+        );
         console.log("Backend response:", response.data);
 
         const newMarker = {
@@ -542,8 +667,13 @@ function Map() {
         );
         alert("บันทึกข้อมูลสำเร็จ");
       } catch (backendErr) {
-        console.error("Backend error:", backendErr.response?.data || backendErr.message);
-        throw new Error(`ไม่สามารถบันทึกข้อมูลไป backend: ${backendErr.message}`);
+        console.error(
+          "Backend error:",
+          backendErr.response?.data || backendErr.message
+        );
+        throw new Error(
+          `ไม่สามารถบันทึกข้อมูลไป backend: ${backendErr.message}`
+        );
       }
     } catch (err) {
       console.error("Simulation error:", err);
@@ -574,6 +704,12 @@ function Map() {
       setPopupMarkerId(id);
       setSelectedId(id);
       setShowPopup(true);
+
+      // Update province dropdown when marker is selected
+      if (selectedMarker.province) {
+        setSelectedProvince(selectedMarker.province);
+      }
+
       if (mapRef.current)
         mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, {
           duration: 1,
@@ -653,6 +789,7 @@ function Map() {
               ))}
             </select>
           </div>
+          
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700">
               ขนาดพื้นที่ (ไร่)
@@ -721,7 +858,11 @@ function Map() {
               />
               {m.id === selectedId && m.area && (
                 <Rectangle
-                  bounds={calculateRectangleBounds(m.lat, m.lng, parseFloat(m.area))}
+                  bounds={calculateRectangleBounds(
+                    m.lat,
+                    m.lng,
+                    parseFloat(m.area)
+                  )}
                   pathOptions={{
                     color: m.result?.level?.color || "blue",
                     weight: 2,
@@ -729,33 +870,36 @@ function Map() {
                   }}
                 />
               )}
-              {m.id === selectedId && m.area && m.result && m.result.subCircles && (
-                <>
-                  {m.result.subCircles.map((circle, index) => (
-                    <Circle
-                      key={index}
-                      center={circle.center}
-                      radius={circle.radius}
-                      pathOptions={{
-                        color: circle.color,
-                        weight: 1,
-                        fillOpacity: 0.1,
-                      }}
-                    />
-                  ))}
-                  {m.result.maxCircle && (
-                    <Circle
-                      center={m.result.maxCircle.center}
-                      radius={m.result.maxCircle.radius}
-                      pathOptions={{
-                        color: m.result.maxCircle.color,
-                        weight: 2,
-                        fillOpacity: 0.05,
-                      }}
-                    />
-                  )}
-                </>
-              )}
+              {m.id === selectedId &&
+                m.area &&
+                m.result &&
+                m.result.subCircles && (
+                  <>
+                    {m.result.subCircles.map((circle, index) => (
+                      <Circle
+                        key={index}
+                        center={circle.center}
+                        radius={circle.radius}
+                        pathOptions={{
+                          color: circle.color,
+                          weight: 1,
+                          fillOpacity: 0.1,
+                        }}
+                      />
+                    ))}
+                    {m.result.maxCircle && (
+                      <Circle
+                        center={m.result.maxCircle.center}
+                        radius={m.result.maxCircle.radius}
+                        pathOptions={{
+                          color: m.result.maxCircle.color,
+                          weight: 2,
+                          fillOpacity: 0.05,
+                        }}
+                      />
+                    )}
+                  </>
+                )}
             </div>
           ))}
         </MapContainer>
@@ -782,7 +926,8 @@ function Map() {
                     {m.name || "สถานที่ไม่ระบุ"}
                   </div>
                   <div className="text-sm text-gray-600">
-                    ขนาดพื้นที่: {m.area || "-"} ไร่{" "}
+                    จังหวัด: {m.province || "ไม่ระบุ"} | ขนาดพื้นที่:{" "}
+                    {m.area || "-"} ไร่{" "}
                     {m.result && (
                       <>
                         | PM2.5 ={" "}
@@ -790,7 +935,11 @@ function Map() {
                           {m.result.pm25_max} µg/m³
                         </span>
                         {m.result.maxCircle ? (
-                          <> | รัศมีฝุ่นใหญ่สุด: {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.</>
+                          <>
+                            {" "}
+                            | รัศมีฝุ่นใหญ่สุด:{" "}
+                            {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
+                          </>
                         ) : null}
                       </>
                     )}
@@ -863,26 +1012,36 @@ function Map() {
                               {m.result.U.toFixed(2)} m/s
                             </div>
                             <div>
-                              <span className="font-semibold">รัศมีฝุ่นใหญ่สุด:</span>{" "}
-                              {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
+                              <span className="font-semibold">
+                                รัศมีฝุ่นใหญ่สุด:
+                              </span>{" "}
+                              {(m.result.maxCircle.radius / 1000).toFixed(2)}{" "}
+                              กม.
                             </div>
                             <div>
                               <span className="font-semibold">ทิศลม:</span>{" "}
                               {m.result.dir ?? "--"}°
                             </div>
                             <div>
-                              <span className="font-semibold">Mixing Height:</span>{" "}
+                              <span className="font-semibold">
+                                Mixing Height:
+                              </span>{" "}
                               {m.result.b.toFixed(0)} m
                             </div>
                             <div>
-                              <span className="font-semibold">PM2.5 (Box Model):</span>{" "}
+                              <span className="font-semibold">
+                                PM2.5 (Box Model):
+                              </span>{" "}
                               <span style={{ color: m.result.level.color }}>
-                                {m.result.pm25_max} µg/m³ ({m.result.level.level})
+                                {m.result.pm25_max} µg/m³ (
+                                {m.result.level.level})
                               </span>
                             </div>
                             <hr className="my-2 border-gray-200" />
                             <div>
-                              <span className="font-semibold">🌫 Sub-Circles:</span>
+                              <span className="font-semibold">
+                                🌫 Sub-Circles:
+                              </span>
                             </div>
                             {m.result.subCircles.map((circle, index) => (
                               <div key={index} className="text-gray-700">
