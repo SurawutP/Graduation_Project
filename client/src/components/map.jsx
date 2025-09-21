@@ -342,8 +342,13 @@ function Map() {
   const [popupMarkerId, setPopupMarkerId] = useState(null);
   const [showPopup, setShowPopup] = useState(false);
   const [selectedProvince, setSelectedProvince] = useState("");
+  const [inputLat, setInputLat] = useState("");
+  const [inputLng, setInputLng] = useState("");
+  const [isLatError, setIsLatError] = useState(false);
+  const [isLngError, setIsLngError] = useState(false);
   const mapRef = useRef();
   const [isAreaError, setIsAreaError] = useState(false);
+
   // Load initial markers
   useEffect(() => {
     fetch("http://localhost:3001/api/pm25")
@@ -422,6 +427,10 @@ function Map() {
 
     setSelectedId(newMarker.id);
 
+    // Update the input fields with the new marker's coordinates
+    setInputLat(newMarker.lat.toString());
+    setInputLng(newMarker.lng.toString());
+
     // Auto-update the province dropdown to show the matched province
     if (matchedProvince) {
       console.log("Setting selected province to:", matchedProvince); // Debug log
@@ -432,6 +441,90 @@ function Map() {
     }
   };
 
+  const addMarkerFromInput = async (lat, lng) => {
+    console.log("Adding marker from input:", { lat, lng });
+
+    const name = await getPlaceName(lat, lng);
+    const provinceFromApi = await getProvinceFromLatLng(lat, lng);
+    const matchedProvince = findMatchingProvince(provinceFromApi);
+
+    const newMarker = {
+      id: `temp-${Date.now()}`,
+      lat: Number(lat),
+      lng: Number(lng),
+      name,
+      province: matchedProvince,
+      area: "",
+      result: null,
+    };
+
+    setMarkers((prev) => [...prev, newMarker]);
+    setSelectedId(newMarker.id);
+
+    // Auto-update the province dropdown
+    if (matchedProvince) {
+      setSelectedProvince(matchedProvince);
+    } else {
+      setSelectedProvince("");
+    }
+
+    // Fly to the new marker
+    if (mapRef.current) {
+      mapRef.current.flyTo([lat, lng], 13, { duration: 1 });
+    }
+  };
+
+  const handleLatChange = async (value) => {
+    setInputLat(value);
+    const lat = parseFloat(value);
+    
+    // Validate latitude range
+    if (isNaN(lat) || lat < -90 || lat > 90) {
+      setIsLatError(true);
+    } else {
+      setIsLatError(false);
+      
+      // If we have both valid coordinates, create or update marker
+      if (!isNaN(lat) && inputLng && !isNaN(parseFloat(inputLng))) {
+        const lng = parseFloat(inputLng);
+        if (lng >= -180 && lng <= 180) {
+          if (selectedId) {
+            // Update existing marker
+            await updateMarker(selectedId, { lat, lng });
+          } else {
+            // Create new marker
+            await addMarkerFromInput(lat, lng);
+          }
+        }
+      }
+    }
+  };
+
+  const handleLngChange = async (value) => {
+    setInputLng(value);
+    const lng = parseFloat(value);
+    
+    // Validate longitude range
+    if (isNaN(lng) || lng < -180 || lng > 180) {
+      setIsLngError(true);
+    } else {
+      setIsLngError(false);
+      
+      // If we have both valid coordinates, create or update marker
+      if (!isNaN(lng) && inputLat && !isNaN(parseFloat(inputLat))) {
+        const lat = parseFloat(inputLat);
+        if (lat >= -90 && lat <= 90) {
+          if (selectedId) {
+            // Update existing marker
+            await updateMarker(selectedId, { lat, lng });
+          } else {
+            // Create new marker
+            await addMarkerFromInput(lat, lng);
+          }
+        }
+      }
+    }
+  };
   const removeMarker = async (id) => {
     try {
       const response = await axios.delete(
@@ -439,7 +532,11 @@ function Map() {
       );
       if (response.status === 200) {
         setMarkers((prev) => prev.filter((m) => m.id !== id));
-        if (selectedId === id) setSelectedId(null);
+        if (selectedId === id) {
+          setSelectedId(null);
+          setInputLat("");
+          setInputLng("");
+        }
         if (popupMarkerId === id) {
           setPopupMarkerId(null);
           setShowPopup(false);
@@ -457,12 +554,47 @@ function Map() {
     }
   };
 
-  const updateMarker = (id, updates) => {
+  const updateMarker = async (id, updates) => {
+    // First update the marker immediately for responsive UI
     setMarkers((prev) =>
       prev.map((m) =>
         String(m.id) === String(id) ? { ...m, ...updates, result: null } : m
       )
     );
+
+    // If updating coordinates, also update the location name and province
+    if (updates.lat !== undefined && updates.lng !== undefined) {
+      try {
+        console.log("Updating location info for coordinates:", updates.lat, updates.lng);
+        
+        const name = await getPlaceName(updates.lat, updates.lng);
+        const provinceFromApi = await getProvinceFromLatLng(updates.lat, updates.lng);
+        const matchedProvince = findMatchingProvince(provinceFromApi);
+        
+        console.log("Found location info:", { name, provinceFromApi, matchedProvince });
+        
+        setMarkers((prev) =>
+          prev.map((m) =>
+            String(m.id) === String(id) 
+              ? { ...m, name, province: matchedProvince }
+              : m
+          )
+        );
+
+        // Update province dropdown if this is the selected marker
+        if (String(id) === String(selectedId)) {
+          console.log("Updating selected province to:", matchedProvince);
+          setSelectedProvince(matchedProvince || "");
+        }
+
+        // Also update the map position
+        if (mapRef.current) {
+          mapRef.current.flyTo([updates.lat, updates.lng], 13, { duration: 1 });
+        }
+      } catch (error) {
+        console.error("Error updating marker location info:", error);
+      }
+    }
   };
 
   const simulate = async () => {
@@ -665,6 +797,10 @@ function Map() {
         setMarkers((prev) =>
           prev.map((m) => (m.id === marker.id ? newMarker : m))
         );
+        
+        // Update selectedId to the new ID from backend
+        setSelectedId(response.data.area_id);
+        
         alert("บันทึกข้อมูลสำเร็จ");
       } catch (backendErr) {
         console.error(
@@ -687,6 +823,8 @@ function Map() {
     setPopupMarkerId(null);
     setShowPopup(false);
     setSelectedProvince("");
+    setInputLat("");
+    setInputLng("");
     if (mapRef.current)
       mapRef.current.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 1 });
   };
@@ -699,11 +837,17 @@ function Map() {
       setTimeout(() => {
         setPopupMarkerId(null);
         setSelectedId(null);
+        setInputLat("");
+        setInputLng("");
       }, 300);
     } else {
       setPopupMarkerId(id);
       setSelectedId(id);
       setShowPopup(true);
+
+      // Update input fields with marker coordinates
+      setInputLat(selectedMarker.lat.toString());
+      setInputLng(selectedMarker.lng.toString());
 
       // Update province dropdown when marker is selected
       if (selectedMarker.province) {
@@ -723,11 +867,12 @@ function Map() {
 
   return (
     <div className="container mx-auto space-y-6 p-4 relative">
+      {/* ส่วนให้กรอกข้อมูล */}
       <div className="mx-auto w-full max-w-7xl rounded-3xl border border-zinc-200 bg-zinc-50 p-10 shadow-xl duration-300">
         <h2 className="mb-4 text-xl font-bold text-zinc-800">
           ตั้งค่าการจำลอง
         </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-30">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700">
               วันที่
@@ -769,6 +914,52 @@ function Map() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700">
+              Latitude
+            </label>
+            <input
+              type="number"
+              step="any"
+              value={inputLat}
+              onChange={(e) => handleLatChange(e.target.value)}
+              placeholder="กรอกละติจูด"
+              className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
+                ${isLatError 
+                  ? "border-red-500 focus:ring-red-500" 
+                  : "border-zinc-300 focus:ring-zinc-600"
+                }
+              `}
+            />
+            {isLatError && (
+              <p className="mt-1 text-xs text-red-500">
+                ❌ ค่าต้องอยู่ระหว่าง -90 ถึง 90
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-zinc-700">
+              Longitude
+            </label>
+            <input
+              type="number"
+              step="any"
+              value={inputLng}
+              onChange={(e) => handleLngChange(e.target.value)}
+              placeholder="กรอกลองจิจูด"
+              className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
+                ${isLngError 
+                  ? "border-red-500 focus:ring-red-500" 
+                  : "border-zinc-300 focus:ring-zinc-600"
+                }
+              `}
+            />
+            {isLngError && (
+              <p className="mt-1 text-xs text-red-500">
+                ❌ ค่าต้องอยู่ระหว่าง -180 ถึง 180
+              </p>
+            )}
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-zinc-700">
               จังหวัด
             </label>
             <select
@@ -789,7 +980,6 @@ function Map() {
               ))}
             </select>
           </div>
-
           <div>
             <label className="mb-1 block text-sm font-medium text-zinc-700">
               ขนาดพื้นที่ (ไร่)
@@ -814,12 +1004,12 @@ function Map() {
               disabled={!selectedId}
               placeholder={selectedMarker ? "" : "เลือกหมุดก่อน"}
               className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none disabled:bg-zinc-100
-              ${
-                isAreaError
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-zinc-300 focus:ring-zinc-600"
-              }
-          `}
+        ${
+          isAreaError
+            ? "border-red-500 focus:ring-red-500"
+            : "border-zinc-300 focus:ring-zinc-600"
+        }
+    `}
             />
             {isAreaError && (
               <p className="mt-1 text-sm text-red-500">
@@ -827,7 +1017,7 @@ function Map() {
               </p>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="lg:col-span-6 md:col-span-2 flex gap-2">
             <button
               onClick={simulate}
               disabled={disableSimulateBtn || !selectedId}
@@ -924,7 +1114,8 @@ function Map() {
           ))}
         </MapContainer>
       </div>
-
+      
+      {/* รายการหมุด */}
       {markers.length > 0 && (
         <div className="relative rounded-lg bg-white p-6 shadow-lg z-20">
           <h2 className="mb-4 text-xl font-bold">รายการหมุด</h2>
@@ -964,6 +1155,9 @@ function Map() {
                       </>
                     )}
                   </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    พิกัด: {m.lat.toFixed(6)}, {m.lng.toFixed(6)}
+                  </div>
                 </div>
                 <button
                   onClick={(e) => {
@@ -978,7 +1172,7 @@ function Map() {
             ))}
             {popupMarkerId && (
               <div
-                className={`fixed inset-0 flex items-center justify-center bg-gray-200/50 z-50 transition-opacity duration-300 ${
+                className={`fixed inset-0 flex items-center justify-end bg-gray-200/50 z-50 transition-opacity duration-300 ${
                   showPopup ? "opacity-100" : "opacity-0 pointer-events-none"
                 }`}
                 onMouseDown={(e) => {
