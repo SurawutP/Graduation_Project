@@ -753,12 +753,7 @@ function Map({ onLogout }) {
   return (
     <div className="container mx-auto space-y-6 p-4 relative">
       <div className="flex justify-end mb-4">
-        <button
-          onClick={onLogout}
-          className="rounded-lg bg-red-500 px-3 py-2 font-medium text-white shadow-sm transition hover:bg-red-600"
-        >
-          ออกจากระบบ
-        </button>
+      
       </div>
       <div className="mx-auto w-full max-w-7xl rounded-3xl border border-zinc-200 bg-zinc-50 p-10 shadow-xl duration-300">
         <h2 className="mb-4 text-xl font-bold text-zinc-800">
