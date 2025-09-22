@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from 'react-router-dom';
 import {
   MapContainer,
   TileLayer,
@@ -12,94 +13,29 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { Check, Trash2 } from "lucide-react";
 import axios from "axios";
+import { toast } from 'react-toastify';
 
 // -----------------------------
 // Constants & Icons
 // -----------------------------
 const TH_PROVINCES = [
-  "กรุงเทพมหานคร",
-  "กระบี่",
-  "กาญจนบุรี",
-  "กาฬสินธุ์",
-  "กำแพงเพชร",
-  "ขอนแก่น",
-  "จันทบุรี",
-  "ฉะเชิงเทรา",
-  "ชลบุรี",
-  "ชัยนาท",
-  "ชัยภูมิ",
-  "ชุมพร",
-  "เชียงราย",
-  "เชียงใหม่",
-  "ตรัง",
-  "ตราด",
-  "ตาก",
-  "นครนายก",
-  "นครปฐม",
-  "นครพนม",
-  "นครราชสีมา",
-  "นครศรีธรรมราช",
-  "นครสวรรค์",
-  "นนทบุรี",
-  "นราธิวาส",
-  "น่าน",
-  "บึงกาฬ",
-  "บุรีรัมย์",
-  "ปทุมธานี",
-  "ประจวบคีรีขันธ์",
-  "ปราจีนบุรี",
-  "ปัตตานี",
-  "พระนครศรีอยุธยา",
-  "พะเยา",
-  "พังงา",
-  "พัทลุง",
-  "พิจิตร",
-  "พิษณุโลก",
-  "เพชรบุรี",
-  "เพชรบูรณ์",
-  "แพร่",
-  "ภูเก็ต",
-  "มหาสารคาม",
-  "มุกดาหาร",
-  "แม่ฮ่องสอน",
-  "ยโสธร",
-  "ยะลา",
-  "ร้อยเอ็ด",
-  "ระนอง",
-  "ระยอง",
-  "ราชบุรี",
-  "ลพบุรี",
-  "ลำปาง",
-  "ลำพูน",
-  "เลย",
-  "ศรีสะเกษ",
-  "สกลนคร",
-  "สงขลา",
-  "สตูล",
-  "สมุทรปราการ",
-  "สมุทรสงคราม",
-  "สมุทรสาคร",
-  "สระแก้ว",
-  "สระบุรี",
-  "สิงห์บุรี",
-  "สุโขทัย",
-  "สุพรรณบุรี",
-  "สุราษฎร์ธานี",
-  "สุรินทร์",
-  "หนองคาย",
-  "หนองบัวลำภู",
-  "อ่างทอง",
-  "อุดรธานี",
-  "อุตรดิตถ์",
-  "อุทัยธานี",
-  "อุบลราชธานี",
+  "กรุงเทพมหานคร", "กระบี่", "กาญจนบุรี", "กาฬสินธุ์", "กำแพงเพชร", "ขอนแก่น",
+  "จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ชัยนาท", "ชัยภูมิ", "ชุมพร", "เชียงราย",
+  "เชียงใหม่", "ตรัง", "ตราด", "ตาก", "นครนายก", "นครปฐม", "นครพนม", "นครราชสีมา",
+  "นครศรีธรรมราช", "นครสวรรค์", "นนทบุรี", "นราธิวาส", "น่าน", "บึงกาฬ", "บุรีรัมย์",
+  "ปทุมธานี", "ประจวบคีรีขันธ์", "ปราจีนบุรี", "ปัตตานี", "พระนครศรีอยุธยา", "พะเยา",
+  "พังงา", "พัทลุง", "พิจิตร", "พิษณุโลก", "เพชรบุรี", "เพชรบูรณ์", "แพร่", "ภูเก็ต",
+  "มหาสารคาม", "มุกดาหาร", "แม่ฮ่องสอน", "ยโสธร", "ยะลา", "ร้อยเอ็ด", "ระนอง",
+  "ระยอง", "ราชบุรี", "ลพบุรี", "ลำปาง", "ลำพูน", "เลย", "ศรีสะเกษ", "สกลนคร",
+  "สงขลา", "สตูล", "สมุทรปราการ", "สมุทรสงคราม", "สมุทรสาคร", "สระแก้ว", "สระบุรี",
+  "สิงห์บุรี", "สุโขทัย", "สุพรรณบุรี", "สุราษฎร์ธานี", "สุรินทร์", "หนองคาย",
+  "หนองบัวลำภู", "อ่างทอง", "อุดรธานี", "อุตรดิตถ์", "อุทัยธานี", "อุบลราชธานี",
   "อำนาจเจริญ",
 ];
 
 const markerIcon = new L.Icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  iconRetinaUrl:
-    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
   iconSize: [25, 41],
   iconAnchor: [12, 41],
@@ -154,10 +90,9 @@ async function getProvinceFromLatLng(lat, lng) {
       },
     });
     const js = res.data;
-    console.log("Full API response:", js); // Debug log
-    console.log("Address details:", js?.address); // Debug log
+    console.log("Full API response:", js);
+    console.log("Address details:", js?.address);
 
-    // Try multiple address fields
     const possibleProvinces = [
       js?.address?.state,
       js?.address?.province,
@@ -166,8 +101,7 @@ async function getProvinceFromLatLng(lat, lng) {
       js?.address?.administrative_area_level_1,
     ].filter(Boolean);
 
-    console.log("Possible provinces from API:", possibleProvinces); // Debug log
-
+    console.log("Possible provinces from API:", possibleProvinces);
     return possibleProvinces[0] || "";
   } catch (err) {
     console.error("Error fetching province:", err);
@@ -177,19 +111,15 @@ async function getProvinceFromLatLng(lat, lng) {
 
 // Function to find matching province name from TH_PROVINCES
 function findMatchingProvince(provinceFromApi) {
-  console.log("Trying to match province:", provinceFromApi); // Debug log
-
+  console.log("Trying to match province:", provinceFromApi);
   if (!provinceFromApi) return "";
 
-  // Direct match
   if (TH_PROVINCES.includes(provinceFromApi)) {
     console.log("Direct match found:", provinceFromApi);
     return provinceFromApi;
   }
 
-  // Try to find partial matches or variations
   const matches = TH_PROVINCES.filter((province) => {
-    // Remove common suffixes/prefixes for better matching
     const cleanApi = provinceFromApi
       .replace(/จังหวัด|changwat|province|จ\.|จังหวัด/gi, "")
       .trim();
@@ -208,14 +138,12 @@ function findMatchingProvince(provinceFromApi) {
         `Match found: API="${cleanApi}" -> Province="${cleanProvince}"`
       );
     }
-
     return isMatch;
   });
 
-  console.log("All matches found:", matches); // Debug log
+  console.log("All matches found:", matches);
   const result = matches.length > 0 ? matches[0] : "";
-  console.log("Final matched province:", result); // Debug log
-
+  console.log("Final matched province:", result);
   return result;
 }
 
@@ -251,59 +179,57 @@ async function flyToProvince(provinceName, mapRef) {
     }
   } catch (e) {
     console.error(e);
-    alert(`เลื่อนไปยังจังหวัดไม่สำเร็จ: ${e.message}`);
+    toast.error(`เลื่อนไปยังจังหวัดไม่สำเร็จ: ${e.message}`);
   }
 }
 
 // Convert rai to square meters and calculate rectangle bounds
 function calculateRectangleBounds(lat, lng, areaRai) {
-  const areaM2 = areaRai * 1600; // 1 rai = 1600 m²
-  const sideLength = Math.sqrt(areaM2); // Assume square, side length in meters
-  const metersPerDegree = 111139; // Approx. meters per degree of latitude/longitude
-  const halfSideLat = sideLength / 2 / metersPerDegree; // Half side in degrees
-  const halfSideLng = halfSideLat / Math.cos((lat * Math.PI) / 180); // Adjust for longitude
+  const areaM2 = areaRai * 1600;
+  const sideLength = Math.sqrt(areaM2);
+  const metersPerDegree = 111139;
+  const halfSideLat = (sideLength / 2) / metersPerDegree;
+  const halfSideLng = halfSideLat / Math.cos((lat * Math.PI) / 180);
   const bounds = [
-    [lat - halfSideLat, lng - halfSideLng], // Southwest corner
-    [lat + halfSideLat, lng + halfSideLng], // Northeast corner
+    [lat - halfSideLat, lng - halfSideLng],
+    [lat + halfSideLat, lng + halfSideLng],
   ];
   return bounds;
 }
 
 // Calculate radii for 5 sub-circles and max circle based on wind speed (U in m/s)
 function calculateSubCircleRadii(U) {
-  const maxDistanceMeters = Math.min(U * 3600, 20000); // Cap at 20 km
-  const subCircleRadius = maxDistanceMeters / 5; // Equal radius for all sub-circles
-  const subCircleRadii = Array(5).fill(subCircleRadius); // All 5 sub-circles have the same radius
+  const maxDistanceMeters = Math.min(U * 3600, 20000);
+  const subCircleRadius = maxDistanceMeters / 5;
+  const subCircleRadii = Array(5).fill(subCircleRadius);
   return { subCircles: subCircleRadii, maxRadius: maxDistanceMeters };
 }
 
 // Calculate new centers for sub-circles based on wind direction
 function calculateSubCircleCenters(lat, lng, radii, windDirection) {
-  const metersPerDegree = 111139; // Approx. meters per degree
-  const subCircleRadius = radii[0]; // Radius of each sub-circle
-  const maxRadius = subCircleRadius * 5; // maxRadius is 5 times the sub-circle radius
+  const metersPerDegree = 111139;
+  const subCircleRadius = radii[0];
+  const maxRadius = subCircleRadius * 5;
   const centers = [];
-  const rad = (windDirection * Math.PI) / 180; // Convert wind direction to radians
-  const fractions = [0.2, 0.4, 0.6, 0.8, 1.0]; // Position centers at 20%, 40%, 60%, 80%, 100% of adjusted maxRadius
-  const maxDistance = maxRadius - subCircleRadius; // Adjust max distance to keep sub-circles within maxCircle
+  const rad = (windDirection * Math.PI) / 180;
+  const fractions = [0.2, 0.4, 0.6, 0.8, 1.0];
+  const maxDistance = maxRadius - subCircleRadius;
   for (const fraction of fractions) {
-    const distance = maxDistance * fraction; // Distance from marker for each center
+    const distance = maxDistance * fraction;
     const deltaLat = (distance * Math.cos(rad)) / metersPerDegree;
-    const deltaLng =
-      (distance * Math.sin(rad)) /
-      (metersPerDegree * Math.cos((lat * Math.PI) / 180));
+    const deltaLng = (distance * Math.sin(rad)) / (metersPerDegree * Math.cos((lat * Math.PI) / 180));
     centers.push([lat + deltaLat, lng + deltaLng]);
   }
   return centers;
 }
 
-// Calculate PM2.5 for sub-circles using linear interpolation with minimum value for the 5th circle
+// Calculate PM2.5 for sub-circles using linear interpolation
 function calculateSubCirclePM25(pm25_max, numCircles) {
   const pm25_values = [];
   for (let i = 0; i < numCircles; i++) {
-    const fraction = 1 - (i + 1) / (numCircles + 0.5); // Adjust fraction to avoid 0 at the 5th circle
+    const fraction = 1 - (i + 1) / (numCircles + 0.5);
     const pm25 = parseFloat(pm25_max * fraction).toFixed(2);
-    pm25_values.push(pm25 < 0.01 ? 0.01 : pm25); // Minimum value of 0.01 for the 5th circle
+    pm25_values.push(pm25 < 0.01 ? 0.01 : pm25);
   }
   return pm25_values;
 }
@@ -320,7 +246,8 @@ function getPMLevel(pmValue) {
 // -----------------------------
 // Component
 // -----------------------------
-function Map() {
+function Map({ onLogout }) {
+  const navigate = useNavigate();
   const DEFAULT_CENTER = [13.736717, 100.523186];
   const DEFAULT_ZOOM = 8;
 
@@ -346,11 +273,20 @@ function Map() {
   const [inputLng, setInputLng] = useState("");
   const [isLatError, setIsLatError] = useState(false);
   const [isLngError, setIsLngError] = useState(false);
-  const mapRef = useRef();
   const [isAreaError, setIsAreaError] = useState(false);
+  const mapRef = useRef();
 
-  // Load initial markers
+  // Check login status and load initial markers
   useEffect(() => {
+    const token = localStorage.getItem("authToken");
+    const isLoggedInStored = localStorage.getItem('isLoggedIn') === 'true';
+    console.log('Map useEffect - token:', token, 'isLoggedInStored:', isLoggedInStored);
+    if (!token || !isLoggedInStored) {
+      console.log('Redirecting to /login from Map');
+      navigate('/login', { replace: true });
+      return;
+    }
+
     fetch("http://localhost:3001/api/pm25")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch PM2.5 data");
@@ -363,16 +299,40 @@ function Map() {
             lat: item.lat,
             lng: item.lng,
             name: item.location_name || "สถานที่ไม่ระบุ",
-            area: "",
-            result: null,
+            province: item.province || "",
+            area: item.area_rai || "",
+            result: item.box_model ? {
+              U: item.open_meteo?.avg_wind_speed || 0,
+              b: item.open_meteo?.mixing_height || 0,
+              dir: item.open_meteo?.wind_direction || 0,
+              pm10_min: item.box_model.pm10_min || "0.0",
+              pm10_max: item.box_model.pm10_max || "0.0",
+              pm25_min: item.box_model.pm25_min || "0.0",
+              pm25_max: item.box_model.pm25_max || "0.0",
+              level: getPMLevel(parseFloat(item.box_model.pm25_max)),
+              subCircles: item.dispersion_area?.dust_radius ? [
+                { radius: item.dispersion_area.dust_radius / 5, pm25: item.dispersion_area.red_zone, color: getPMLevel(parseFloat(item.dispersion_area.red_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.red_zone)).level },
+                { radius: item.dispersion_area.dust_radius / 5 * 2, pm25: item.dispersion_area.orange_zone, color: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).level },
+                { radius: item.dispersion_area.dust_radius / 5 * 3, pm25: item.dispersion_area.orange_zone, color: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).level },
+                { radius: item.dispersion_area.dust_radius / 5 * 4, pm25: item.dispersion_area.green_zone, color: getPMLevel(parseFloat(item.dispersion_area.green_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.green_zone)).level },
+                { radius: item.dispersion_area.dust_radius / 5 * 5, pm25: item.dispersion_area.green_zone, color: getPMLevel(parseFloat(item.dispersion_area.green_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.green_zone)).level },
+              ] : [],
+              maxCircle: {
+                radius: item.dispersion_area?.max_distance || 0,
+                center: [item.lat, item.lng],
+                pm25: "0.00",
+                color: getPMLevel(0).color,
+                level: getPMLevel(0).level,
+              },
+            } : null,
           }))
         );
       })
       .catch((err) => {
         console.error(err);
-        alert("ไม่สามารถดึงข้อมูล PM2.5 ได้: " + err.message);
+        toast.error("ไม่สามารถดึงข้อมูล PM2.5 ได้: " + err.message);
       });
-  }, []);
+  }, [navigate]);
 
   // Time helpers
   const now = new Date();
@@ -396,16 +356,10 @@ function Map() {
   const maxDateStr = maxDate.toISOString().slice(0, 10);
 
   const addMarker = async (latlng) => {
-    console.log("Adding marker at:", latlng); // Debug log
-
+    console.log("Adding marker at:", latlng);
     const name = await getPlaceName(latlng.lat, latlng.lng);
     const provinceFromApi = await getProvinceFromLatLng(latlng.lat, latlng.lng);
-
-    console.log("Province from API:", provinceFromApi); // Debug log
-
     const matchedProvince = findMatchingProvince(provinceFromApi);
-
-    console.log("Matched province:", matchedProvince); // Debug log
 
     const newMarker = {
       id: `temp-${Date.now()}`,
@@ -417,33 +371,22 @@ function Map() {
       result: null,
     };
 
-    console.log("New marker created:", newMarker); // Debug log
-
-    setMarkers((prev) => {
-      const updated = [...prev, newMarker];
-      console.log("Updated markers list:", updated); // Debug log
-      return updated;
-    });
-
+    setMarkers((prev) => [...prev, newMarker]);
     setSelectedId(newMarker.id);
-
-    // Update the input fields with the new marker's coordinates
     setInputLat(newMarker.lat.toString());
     setInputLng(newMarker.lng.toString());
 
-    // Auto-update the province dropdown to show the matched province
     if (matchedProvince) {
-      console.log("Setting selected province to:", matchedProvince); // Debug log
       setSelectedProvince(matchedProvince);
     } else {
-      console.log("No province matched, clearing selection"); // Debug log
       setSelectedProvince("");
     }
+
+    await simulate(newMarker.id, false); // Simulate without saving
   };
 
   const addMarkerFromInput = async (lat, lng) => {
     console.log("Adding marker from input:", { lat, lng });
-
     const name = await getPlaceName(lat, lng);
     const provinceFromApi = await getProvinceFromLatLng(lat, lng);
     const matchedProvince = findMatchingProvince(provinceFromApi);
@@ -461,38 +404,33 @@ function Map() {
     setMarkers((prev) => [...prev, newMarker]);
     setSelectedId(newMarker.id);
 
-    // Auto-update the province dropdown
     if (matchedProvince) {
       setSelectedProvince(matchedProvince);
     } else {
       setSelectedProvince("");
     }
 
-    // Fly to the new marker
     if (mapRef.current) {
       mapRef.current.flyTo([lat, lng], 13, { duration: 1 });
     }
+
+    await simulate(newMarker.id, false); // Simulate without saving
   };
 
   const handleLatChange = async (value) => {
     setInputLat(value);
     const lat = parseFloat(value);
-    
-    // Validate latitude range
     if (isNaN(lat) || lat < -90 || lat > 90) {
       setIsLatError(true);
     } else {
       setIsLatError(false);
-      
-      // If we have both valid coordinates, create or update marker
       if (!isNaN(lat) && inputLng && !isNaN(parseFloat(inputLng))) {
         const lng = parseFloat(inputLng);
         if (lng >= -180 && lng <= 180) {
           if (selectedId) {
-            // Update existing marker
             await updateMarker(selectedId, { lat, lng });
+            await simulate(selectedId, false); // Simulate without saving
           } else {
-            // Create new marker
             await addMarkerFromInput(lat, lng);
           }
         }
@@ -503,28 +441,24 @@ function Map() {
   const handleLngChange = async (value) => {
     setInputLng(value);
     const lng = parseFloat(value);
-    
-    // Validate longitude range
     if (isNaN(lng) || lng < -180 || lng > 180) {
       setIsLngError(true);
     } else {
       setIsLngError(false);
-      
-      // If we have both valid coordinates, create or update marker
       if (!isNaN(lng) && inputLat && !isNaN(parseFloat(inputLat))) {
         const lat = parseFloat(inputLat);
         if (lat >= -90 && lat <= 90) {
           if (selectedId) {
-            // Update existing marker
             await updateMarker(selectedId, { lat, lng });
+            await simulate(selectedId, false); // Simulate without saving
           } else {
-            // Create new marker
             await addMarkerFromInput(lat, lng);
           }
         }
       }
     }
   };
+
   const removeMarker = async (id) => {
     try {
       const response = await axios.delete(
@@ -541,13 +475,13 @@ function Map() {
           setPopupMarkerId(null);
           setShowPopup(false);
         }
-        alert("ลบข้อมูลสำเร็จ");
+        toast.success("ลบข้อมูลสำเร็จ");
       } else {
         throw new Error("การลบล้มเหลวจากเซิร์ฟเวอร์");
       }
     } catch (error) {
       console.error("Error deleting marker:", error);
-      alert(
+      toast.error(
         "ไม่สามารถลบข้อมูลได้: " +
           (error.response?.data?.message || error.message)
       );
@@ -555,73 +489,66 @@ function Map() {
   };
 
   const updateMarker = async (id, updates) => {
-    // First update the marker immediately for responsive UI
     setMarkers((prev) =>
       prev.map((m) =>
         String(m.id) === String(id) ? { ...m, ...updates, result: null } : m
       )
     );
 
-    // If updating coordinates, also update the location name and province
     if (updates.lat !== undefined && updates.lng !== undefined) {
       try {
         console.log("Updating location info for coordinates:", updates.lat, updates.lng);
-        
         const name = await getPlaceName(updates.lat, updates.lng);
         const provinceFromApi = await getProvinceFromLatLng(updates.lat, updates.lng);
         const matchedProvince = findMatchingProvince(provinceFromApi);
-        
-        console.log("Found location info:", { name, provinceFromApi, matchedProvince });
-        
+
         setMarkers((prev) =>
           prev.map((m) =>
-            String(m.id) === String(id) 
+            String(m.id) === String(id)
               ? { ...m, name, province: matchedProvince }
               : m
           )
         );
 
-        // Update province dropdown if this is the selected marker
         if (String(id) === String(selectedId)) {
-          console.log("Updating selected province to:", matchedProvince);
           setSelectedProvince(matchedProvince || "");
         }
 
-        // Also update the map position
         if (mapRef.current) {
           mapRef.current.flyTo([updates.lat, updates.lng], 13, { duration: 1 });
         }
       } catch (error) {
         console.error("Error updating marker location info:", error);
+        toast.error("ไม่สามารถอัปเดตข้อมูลสถานที่: " + error.message);
       }
     }
   };
 
-  const simulate = async () => {
-    console.log("Starting simulation with:", { selectedId, date, hour });
+  const simulate = async (id, saveToDatabase = false) => {
+    console.log("Starting simulation with:", { id, date, hour, saveToDatabase });
     if (disableSimulateBtn) {
-      console.log("Simulation disabled: Past date/time selected", {
-        date,
-        hour,
-        currentHour,
-      });
-      return alert("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
+      console.log("Simulation disabled: Past date/time selected", { date, hour, currentHour });
+      toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
+      return;
     }
 
-    const marker = markers.find((m) => String(m.id) === String(selectedId));
+    const marker = markers.find((m) => String(m.id) === String(id));
     if (!marker) {
-      console.log("No marker found:", { selectedId, markers });
-      return alert("กรุณาเลือกหมุด");
+      console.log("No marker found:", { id, markers });
+      toast.error("กรุณาเลือกหมุด");
+      return;
     }
     if (marker.lat == null || marker.lng == null) {
       console.log("Invalid marker coordinates:", marker);
-      return alert("ตำแหน่งไม่ถูกต้อง");
+      toast.error("ตำแหน่งไม่ถูกต้อง");
+      return;
     }
 
-    const areaRai = parseFloat(marker.area);
+    const areaRai = parseFloat(marker.area || 0);
     if (isNaN(areaRai) || areaRai <= 0 || areaRai > 10000) {
       console.log("Invalid areaRai:", { area: marker.area, areaRai });
-      return alert("กรุณากรอกขนาดพื้นที่ระหว่าง 1-10,000 ไร่");
+      toast.error("กรุณากรอกขนาดพื้นที่ระหว่าง 1-10,000 ไร่");
+      return;
     }
 
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${marker.lat}&longitude=${marker.lng}&hourly=wind_speed_10m,wind_direction_10m,boundary_layer_height&timezone=Asia%2FBangkok&start_date=${date}&end_date=${date}&wind_speed_unit=ms`;
@@ -630,10 +557,7 @@ function Map() {
     try {
       const response = await fetch(url);
       if (!response.ok) {
-        console.error("Fetch failed:", {
-          status: response.status,
-          statusText: response.statusText,
-        });
+        console.error("Fetch failed:", { status: response.status, statusText: response.statusText });
         throw new Error(`ไม่สามารถดึงข้อมูลสภาพอากาศ: ${response.statusText}`);
       }
       const js = await response.json();
@@ -643,10 +567,7 @@ function Map() {
         (t) => t === `${date}T${hour.toString().padStart(2, "0")}:00`
       );
       if (idx === -1) {
-        console.log("Hour not found:", {
-          time: js.hourly?.time,
-          selectedTime: `${date}T${hour.toString().padStart(2, "0")}:00`,
-        });
+        console.log("Hour not found:", { time: js.hourly?.time, selectedTime: `${date}T${hour.toString().padStart(2, "0")}:00` });
         throw new Error("ไม่พบข้อมูลชั่วโมงที่เลือก");
       }
 
@@ -681,23 +602,11 @@ function Map() {
       const pm25_min = parseFloat(0.36 * pm10_min).toFixed(1);
       const pm25_max = parseFloat(0.65 * pm10_max).toFixed(1);
       const level = getPMLevel(parseFloat(pm25_max));
-      console.log("PM values:", {
-        pm10_min,
-        pm10_max,
-        pm25_min,
-        pm25_max,
-        level,
-      });
+      console.log("PM values:", { pm10_min, pm10_max, pm25_min, pm25_max, level });
 
       // Calculate 5 sub-circles and max circle
-      const { subCircles: subCircleRadii, maxRadius } =
-        calculateSubCircleRadii(U);
-      const subCircleCenters = calculateSubCircleCenters(
-        marker.lat,
-        marker.lng,
-        subCircleRadii,
-        dir
-      );
+      const { subCircles: subCircleRadii, maxRadius } = calculateSubCircleRadii(U);
+      const subCircleCenters = calculateSubCircleCenters(marker.lat, marker.lng, subCircleRadii, dir);
       const subCirclePM25 = calculateSubCirclePM25(pm25_max, 5);
       const subCircles = subCircleRadii.map((radius, index) => {
         const pm25 = subCirclePM25[index];
@@ -712,7 +621,6 @@ function Map() {
       });
       console.log("Sub-circles:", subCircles);
 
-      // Max circle (centered at marker, PM2.5 = 0)
       const maxCircle = {
         radius: maxRadius,
         center: [marker.lat, marker.lng],
@@ -735,30 +643,35 @@ function Map() {
         maxCircle,
       };
 
-      // Persist
-      try {
-        const response = await axios.post(
-          "http://localhost:3001/api/save-data",
-          {
+      // Update marker with new result
+      const newMarker = {
+        ...marker,
+        result: newResult,
+      };
+      setMarkers((prev) =>
+        prev.map((m) => (m.id === marker.id ? newMarker : m))
+      );
+
+      // Save to database only if saveToDatabase is true
+      if (saveToDatabase) {
+        try {
+          const response = await axios.post("http://localhost:3001/api/save-data", {
             area: {
               lat: marker.lat,
               lng: marker.lng,
               location_name: marker.name,
               area_rai: areaRai,
+              province: marker.province,
               measure_time: `${hour.toString().padStart(2, "0")}:00:00`,
-              created_at: new Date()
-                .toISOString()
-                .slice(0, 19)
-                .replace("T", " "),
+              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
             },
             box_model: {
               officer_id: 1,
+              pm10_min: newResult.pm10_min,
+              pm10_max: newResult.pm10_max,
               pm25_min: newResult.pm25_min,
               pm25_max: newResult.pm25_max,
-              created_at: new Date()
-                .toISOString()
-                .slice(0, 19)
-                .replace("T", " "),
+              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
             },
             dispersion_area: {
               box_model_id: null,
@@ -767,53 +680,33 @@ function Map() {
               red_zone: subCircles[0]?.pm25,
               green_zone: maxCircle.pm25,
               orange_zone: subCircles[Math.floor(subCircles.length / 2)]?.pm25,
-              created_at: new Date()
-                .toISOString()
-                .slice(0, 19)
-                .replace("T", " "),
+              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
             },
             open_meteo: {
               officer_id: 1,
-              record_datetime: `${date} ${hour
-                .toString()
-                .padStart(2, "0")}:00:00`,
+              record_datetime: `${date} ${hour.toString().padStart(2, "0")}:00:00`,
               avg_wind_speed: newResult.U,
               wind_direction: newResult.dir,
               mixing_height: newResult.b,
-              created_at: new Date()
-                .toISOString()
-                .slice(0, 19)
-                .replace("T", " "),
+              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
             },
-          }
-        );
-        console.log("Backend response:", response.data);
-
-        const newMarker = {
-          ...marker,
-          id: response.data.area_id,
-          result: newResult,
-        };
-        setMarkers((prev) =>
-          prev.map((m) => (m.id === marker.id ? newMarker : m))
-        );
-        
-        // Update selectedId to the new ID from backend
-        setSelectedId(response.data.area_id);
-        
-        alert("บันทึกข้อมูลสำเร็จ");
-      } catch (backendErr) {
-        console.error(
-          "Backend error:",
-          backendErr.response?.data || backendErr.message
-        );
-        throw new Error(
-          `ไม่สามารถบันทึกข้อมูลไป backend: ${backendErr.message}`
-        );
+          });
+          console.log("Backend response:", response.data);
+          setMarkers((prev) =>
+            prev.map((m) => (m.id === marker.id ? { ...newMarker, id: response.data.area_id || marker.id } : m))
+          );
+          setSelectedId(response.data.area_id || marker.id);
+          toast.success("บันทึกข้อมูลสำเร็จ");
+        } catch (backendErr) {
+          console.error("Backend error:", backendErr.response?.data || backendErr.message);
+          toast.error(`ไม่สามารถบันทึกข้อมูลไป backend: ${backendErr.message}`);
+        }
+      } else {
+        console.log("Simulation completed without saving to database");
       }
     } catch (err) {
       console.error("Simulation error:", err);
-      alert(`เกิดข้อผิดพลาด: ${err.message}`);
+      toast.error(`เกิดข้อผิดพลาด: ${err.message}`);
     }
   };
 
@@ -829,7 +722,7 @@ function Map() {
       mapRef.current.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 1 });
   };
 
-  const togglePopup = (id) => {
+  const togglePopup = async (id) => {
     const selectedMarker = markers.find((m) => m.id === id);
     if (!selectedMarker) return;
     if (popupMarkerId === id) {
@@ -844,30 +737,29 @@ function Map() {
       setPopupMarkerId(id);
       setSelectedId(id);
       setShowPopup(true);
-
-      // Update input fields with marker coordinates
       setInputLat(selectedMarker.lat.toString());
       setInputLng(selectedMarker.lng.toString());
-
-      // Update province dropdown when marker is selected
       if (selectedMarker.province) {
         setSelectedProvince(selectedMarker.province);
       }
-
       if (mapRef.current)
-        mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, {
-          duration: 1,
-        });
+        mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, { duration: 1 });
+      await simulate(id, false); // Simulate without saving
     }
   };
 
-  const selectedMarker = markers.find(
-    (m) => String(m.id) === String(selectedId)
-  );
+  const selectedMarker = markers.find((m) => String(m.id) === String(selectedId));
 
   return (
     <div className="container mx-auto space-y-6 p-4 relative">
-      {/* ส่วนให้กรอกข้อมูล */}
+      <div className="flex justify-end mb-4">
+        <button
+          onClick={onLogout}
+          className="rounded-lg bg-red-500 px-3 py-2 font-medium text-white shadow-sm transition hover:bg-red-600"
+        >
+          ออกจากระบบ
+        </button>
+      </div>
       <div className="mx-auto w-full max-w-7xl rounded-3xl border border-zinc-200 bg-zinc-50 p-10 shadow-xl duration-300">
         <h2 className="mb-4 text-xl font-bold text-zinc-800">
           ตั้งค่าการจำลอง
@@ -896,8 +788,7 @@ function Map() {
               className="w-full rounded-md border border-zinc-300 px-3 py-2 focus:ring-2 focus:ring-zinc-600 focus:outline-none"
             >
               {Array.from({ length: 24 }, (_, i) => {
-                const isPastHour =
-                  isBeforeToday || (isToday && i < currentHour);
+                const isPastHour = isBeforeToday || (isToday && i < currentHour);
                 return (
                   <option
                     key={i}
@@ -923,10 +814,7 @@ function Map() {
               onChange={(e) => handleLatChange(e.target.value)}
               placeholder="กรอกละติจูด"
               className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
-                ${isLatError 
-                  ? "border-red-500 focus:ring-red-500" 
-                  : "border-zinc-300 focus:ring-zinc-600"
-                }
+                ${isLatError ? "border-red-500 focus:ring-red-500" : "border-zinc-300 focus:ring-zinc-600"}
               `}
             />
             {isLatError && (
@@ -946,10 +834,7 @@ function Map() {
               onChange={(e) => handleLngChange(e.target.value)}
               placeholder="กรอกลองจิจูด"
               className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
-                ${isLngError 
-                  ? "border-red-500 focus:ring-red-500" 
-                  : "border-zinc-300 focus:ring-zinc-600"
-                }
+                ${isLngError ? "border-red-500 focus:ring-red-500" : "border-zinc-300 focus:ring-zinc-600"}
               `}
             />
             {isLngError && (
@@ -992,8 +877,6 @@ function Map() {
               onChange={(e) => {
                 const value = e.target.value;
                 updateMarker(selectedId, { area: value });
-
-                // ตรวจสอบ error
                 const num = Number(value);
                 if (num < 1 || num > 10000) {
                   setIsAreaError(true);
@@ -1004,12 +887,8 @@ function Map() {
               disabled={!selectedId}
               placeholder={selectedMarker ? "" : "เลือกหมุดก่อน"}
               className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none disabled:bg-zinc-100
-        ${
-          isAreaError
-            ? "border-red-500 focus:ring-red-500"
-            : "border-zinc-300 focus:ring-zinc-600"
-        }
-    `}
+                ${isAreaError ? "border-red-500 focus:ring-red-500" : "border-zinc-300 focus:ring-zinc-600"}
+              `}
             />
             {isAreaError && (
               <p className="mt-1 text-sm text-red-500">
@@ -1019,7 +898,7 @@ function Map() {
           </div>
           <div className="lg:col-span-6 md:col-span-2 flex gap-2">
             <button
-              onClick={simulate}
+              onClick={() => selectedId && simulate(selectedId, false)}
               disabled={disableSimulateBtn || !selectedId}
               className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-zinc-800 px-3 py-2 font-medium text-white shadow-sm transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500"
             >
@@ -1038,8 +917,8 @@ function Map() {
 
       <div className="overflow-hidden rounded-lg bg-white shadow-lg z-10">
         <MapContainer
-          center={[13.736717, 100.523186]}
-          zoom={8}
+          center={DEFAULT_CENTER}
+          zoom={DEFAULT_ZOOM}
           style={{ height: "500px" }}
           className="relative z-10"
           ref={mapRef}
@@ -1061,61 +940,53 @@ function Map() {
                 icon={markerIcon}
                 eventHandlers={{
                   click: () => {
-                    console.log("Marker clicked:", m.id); // Debug log
+                    console.log("Marker clicked:", m.id);
                     togglePopup(m.id);
                   },
                 }}
               />
-              {m.id === selectedId && m.area && (
+              {m.id === selectedId && m.area && m.result && (
                 <Rectangle
-                  bounds={calculateRectangleBounds(
-                    m.lat,
-                    m.lng,
-                    parseFloat(m.area)
-                  )}
+                  bounds={calculateRectangleBounds(m.lat, m.lng, parseFloat(m.area))}
                   pathOptions={{
-                    color: m.result?.level?.color || "blue",
+                    color: m.result.level.color || "blue",
                     weight: 2,
                     fillOpacity: 0.2,
                   }}
                 />
               )}
-              {m.id === selectedId &&
-                m.area &&
-                m.result &&
-                m.result.subCircles && (
-                  <>
-                    {m.result.subCircles.map((circle, index) => (
-                      <Circle
-                        key={index}
-                        center={circle.center}
-                        radius={circle.radius}
-                        pathOptions={{
-                          color: circle.color,
-                          weight: 1,
-                          fillOpacity: 0.1,
-                        }}
-                      />
-                    ))}
-                    {m.result.maxCircle && (
-                      <Circle
-                        center={m.result.maxCircle.center}
-                        radius={m.result.maxCircle.radius}
-                        pathOptions={{
-                          color: m.result.maxCircle.color,
-                          weight: 2,
-                          fillOpacity: 0.05,
-                        }}
-                      />
-                    )}
-                  </>
-                )}
+              {m.id === selectedId && m.area && m.result && m.result.subCircles && (
+                <>
+                  {m.result.subCircles.map((circle, index) => (
+                    <Circle
+                      key={index}
+                      center={circle.center}
+                      radius={circle.radius}
+                      pathOptions={{
+                        color: circle.color,
+                        weight: 1,
+                        fillOpacity: 0.1,
+                      }}
+                    />
+                  ))}
+                  {m.result.maxCircle && (
+                    <Circle
+                      center={m.result.maxCircle.center}
+                      radius={m.result.maxCircle.radius}
+                      pathOptions={{
+                        color: m.result.maxCircle.color,
+                        weight: 2,
+                        fillOpacity: 0.05,
+                      }}
+                    />
+                  )}
+                </>
+              )}
             </div>
           ))}
         </MapContainer>
       </div>
-      
-      {/* รายการหมุด */}
+
       {markers.length > 0 && (
         <div className="relative rounded-lg bg-white p-6 shadow-lg z-20">
           <h2 className="mb-4 text-xl font-bold">รายการหมุด</h2>
@@ -1137,20 +1008,14 @@ function Map() {
                     {m.name || "สถานที่ไม่ระบุ"}
                   </div>
                   <div className="text-sm text-gray-600">
-                    จังหวัด: {m.province || "ไม่ระบุ"} | ขนาดพื้นที่:{" "}
-                    {m.area || "-"} ไร่{" "}
+                    จังหวัด: {m.province || "ไม่ระบุ"} | ขนาดพื้นที่: {m.area || "-"} ไร่{" "}
                     {m.result && (
                       <>
-                        | PM2.5 ={" "}
-                        <span style={{ color: m.result.level.color }}>
+                        | PM2.5 = <span style={{ color: m.result.level.color }}>
                           {m.result.pm25_max} µg/m³
                         </span>
                         {m.result.maxCircle ? (
-                          <>
-                            {" "}
-                            | รัศมีฝุ่นใหญ่สุด:{" "}
-                            {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
-                          </>
+                          <> | รัศมีฝุ่นใหญ่สุด: {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.</>
                         ) : null}
                       </>
                     )}
@@ -1226,36 +1091,26 @@ function Map() {
                               {m.result.U.toFixed(2)} m/s
                             </div>
                             <div>
-                              <span className="font-semibold">
-                                รัศมีฝุ่นใหญ่สุด:
-                              </span>{" "}
-                              {(m.result.maxCircle.radius / 1000).toFixed(2)}{" "}
-                              กม.
+                              <span className="font-semibold">รัศมีฝุ่นใหญ่สุด:</span>{" "}
+                              {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
                             </div>
                             <div>
                               <span className="font-semibold">ทิศลม:</span>{" "}
                               {m.result.dir ?? "--"}°
                             </div>
                             <div>
-                              <span className="font-semibold">
-                                Mixing Height:
-                              </span>{" "}
+                              <span className="font-semibold">Mixing Height:</span>{" "}
                               {m.result.b.toFixed(0)} m
                             </div>
                             <div>
-                              <span className="font-semibold">
-                                PM2.5 (Box Model):
-                              </span>{" "}
+                              <span className="font-semibold">PM2.5 (Box Model):</span>{" "}
                               <span style={{ color: m.result.level.color }}>
-                                {m.result.pm25_max} µg/m³ (
-                                {m.result.level.level})
+                                {m.result.pm25_max} µg/m³ ({m.result.level.level})
                               </span>
                             </div>
                             <hr className="my-2 border-gray-200" />
                             <div>
-                              <span className="font-semibold">
-                                🌫 Sub-Circles:
-                              </span>
+                              <span className="font-semibold">🌫 Sub-Circles:</span>
                             </div>
                             {m.result.subCircles.map((circle, index) => (
                               <div key={index} className="text-gray-700">
@@ -1267,17 +1122,26 @@ function Map() {
                             ))}
                           </>
                         )}
+                        <div className="flex gap-2 mt-4">
+                          <button
+                            onClick={() => simulate(m.id, true)}
+                            className="flex-1 rounded-md bg-green-500 px-4 py-2 text-white hover:bg-green-600"
+                            disabled={!m.result}
+                          >
+                            ยืนยันผลกระทบ
+                          </button>
+                          <button
+                            onClick={() => {
+                              setShowPopup(false);
+                              setTimeout(() => setPopupMarkerId(null), 300);
+                            }}
+                            className="flex-1 rounded-md bg-zinc-600 px-4 py-2 text-white hover:bg-zinc-700"
+                          >
+                            ปิด
+                          </button>
+                        </div>
                       </div>
                     ))}
-                  <button
-                    onClick={() => {
-                      setShowPopup(false);
-                      setTimeout(() => setPopupMarkerId(null), 300);
-                    }}
-                    className="mt-4 w-full rounded-md bg-zinc-600 px-4 py-2 text-white hover:bg-zinc-700"
-                  >
-                    ปิด
-                  </button>
                 </div>
               </div>
             )}
