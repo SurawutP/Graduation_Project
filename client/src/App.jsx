@@ -12,14 +12,15 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const checkAuth = () => {
-      const token = authService.getToken();
-      if (token) {
+    const checkAuth = async () => {
+      // Check if user has token or refresh token
+      if (authService.isAuthenticated()) {
+        // If only refresh token exists (no access token), it will be refreshed on first API call
         setIsLoggedIn(true);
       }
       setLoading(false);
     };
-    
+
     checkAuth();
   }, []);
 

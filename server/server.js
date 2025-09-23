@@ -9,9 +9,14 @@ const authRoutes = require("./routes/authRoutes");
 const officerRoutes = require("./routes/officerRoutes");
 const errorHandler = require("./middleware/errorHandler");
 
+app.use(express.urlencoded({ extended: true }));
 app.use(cors({ origin: "http://localhost:5173" }));
 app.use(morgan("dev"))
 app.use(express.json());
+
+app.get("/health", (req, res) => {
+  res.json({ status: "OK", message: "Server is healthy" });
+});
 
 app.use("/api", routerData);
 app.use("/api/auth", authRoutes);

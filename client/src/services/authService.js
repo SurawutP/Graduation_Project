@@ -15,9 +15,11 @@ class AuthService {
   async login(credentials) {
     try {
       const response = await api.post('/auth/login', credentials);
-      if (response.data.token) {
-        localStorage.setItem('token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+      // Server returns { success, message, data: { token, refreshToken, officer } }
+      if (response.data.data && response.data.data.token) {
+        localStorage.setItem('token', response.data.data.token);
+        localStorage.setItem('refreshToken', response.data.data.refreshToken);
+        localStorage.setItem('user', JSON.stringify(response.data.data.officer));
       }
       return response.data;
     } catch (error) {
@@ -28,6 +30,7 @@ class AuthService {
   // Logout user
   logout() {
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
   }
 
@@ -53,7 +56,9 @@ class AuthService {
 
   // Check if user is authenticated
   isAuthenticated() {
-    return !!localStorage.getItem('token');
+    const token = localStorage.getItem('token');
+    const refreshToken = localStorage.getItem('refreshToken');
+    return !!(token || refreshToken);
   }
 
   // Get current user from localStorage
@@ -65,6 +70,34 @@ class AuthService {
   // Get token from localStorage
   getToken() {
     return localStorage.getItem('token');
+  }
+
+  // Get refresh token from localStorage
+  getRefreshToken() {
+    return localStorage.getItem('refreshToken');
+  }
+
+  // Refresh access token
+  async refreshAccessToken() {
+    try {
+      const refreshToken = this.getRefreshToken();
+      if (!refreshToken) {
+        throw new Error('No refresh token available');
+      }
+
+      const response = await api.post('/auth/refresh-token', { refreshToken });
+
+      // Server returns { success, message, data: { token, refreshToken } }
+      if (response.data.data && response.data.data.token) {
+        localStorage.setItem('token', response.data.data.token);
+        localStorage.setItem('refreshToken', response.data.data.refreshToken);
+      }
+
+      return response.data.data.token;
+    } catch (error) {
+      this.logout();
+      throw error.response?.data || error.message;
+    }
   }
 }
 

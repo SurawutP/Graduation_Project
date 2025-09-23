@@ -21,8 +21,7 @@ const Login = ({ onLogin }) => {
 
     try {
       const response = await authService.login({ username, password });
-      
-      localStorage.setItem('isLoggedIn', 'true');
+
       onLogin(true);
       toast.success('Login successful!');
       navigate('/');

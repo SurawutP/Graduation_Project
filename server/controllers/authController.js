@@ -1,5 +1,5 @@
 const officerModel = require("../models/officerModel");
-const { generateToken } = require("../utils/jwtHelper");
+const { generateToken, generateRefreshToken, verifyRefreshToken } = require("../utils/jwtHelper");
 const { sendSuccess, sendError } = require("../utils/responseHelper");
 
 const register = async (req, res) => {
@@ -55,16 +55,20 @@ const login = async (req, res) => {
       return sendError(res, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
     }
 
-    const token = generateToken({
+    const tokenPayload = {
       id: officer.id,
       username: officer.username,
       fullname: officer.fullname
-    });
+    };
+
+    const token = generateToken(tokenPayload);
+    const refreshToken = generateRefreshToken(tokenPayload);
 
     return sendSuccess(
       res,
       {
         token,
+        refreshToken,
         officer: {
           id: officer.id,
           fullname: officer.fullname,
@@ -131,9 +135,53 @@ const changePassword = async (req, res) => {
   }
 };
 
+const refreshToken = async (req, res) => {
+  try {
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      return sendError(res, "กรุณาระบุ refresh token", 400);
+    }
+
+    try {
+      const decoded = verifyRefreshToken(refreshToken);
+
+      const officer = await officerModel.findById(decoded.id);
+      if (!officer) {
+        return sendError(res, "ไม่พบข้อมูลผู้ใช้", 404);
+      }
+
+      const tokenPayload = {
+        id: officer.id,
+        username: officer.username,
+        fullname: officer.fullname
+      };
+
+      const newToken = generateToken(tokenPayload);
+      const newRefreshToken = generateRefreshToken(tokenPayload);
+
+      return sendSuccess(
+        res,
+        {
+          token: newToken,
+          refreshToken: newRefreshToken
+        },
+        "รีเฟรช token สำเร็จ"
+      );
+    } catch (error) {
+      console.error("Token verification error:", error);
+      return sendError(res, "Refresh token ไม่ถูกต้องหรือหมดอายุ", 401);
+    }
+  } catch (error) {
+    console.error("Refresh token error:", error);
+    return sendError(res, "เกิดข้อผิดพลาดในการรีเฟรช token", 500, error);
+  }
+};
+
 module.exports = {
   register,
   login,
   getProfile,
-  changePassword
+  changePassword,
+  refreshToken
 };

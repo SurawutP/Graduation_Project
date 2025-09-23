@@ -1,0 +1,67 @@
+version: '3.8'
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: air_quality_db
+      MYSQL_USER: airuser
+      MYSQL_PASSWORD: airpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: airuser
+      PMA_PASSWORD: airpassword
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+
+  server:
+    build: ./server
+    container_name: air_quality_server
+    restart: always
+    environment:
+      NODE_ENV: development
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: air_quality_db
+      DB_USERNAME: airuser
+      DB_PASSWORD: airpassword
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    depends_on:
+      - mysql
+    command: npm run dev
+
+  client:
+    build: ./client
+    container_name: air_quality_client
+    restart: always
+    environment:
+      VITE_API_URL: http://localhost:5001
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    depends_on:
+      - server
+    command: npm run dev -- --host
+
+volumes:
+  mysql_data:
