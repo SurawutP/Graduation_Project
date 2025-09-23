@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 import {
   MapContainer,
   TileLayer,
@@ -13,29 +13,95 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { Check, Trash2 } from "lucide-react";
 import axios from "axios";
-import { toast } from 'react-toastify';
+import { toast } from "react-toastify";
 
 // -----------------------------
 // Constants & Icons
 // -----------------------------
 const TH_PROVINCES = [
-  "กรุงเทพมหานคร", "กระบี่", "กาญจนบุรี", "กาฬสินธุ์", "กำแพงเพชร", "ขอนแก่น",
-  "จันทบุรี", "ฉะเชิงเทรา", "ชลบุรี", "ชัยนาท", "ชัยภูมิ", "ชุมพร", "เชียงราย",
-  "เชียงใหม่", "ตรัง", "ตราด", "ตาก", "นครนายก", "นครปฐม", "นครพนม", "นครราชสีมา",
-  "นครศรีธรรมราช", "นครสวรรค์", "นนทบุรี", "นราธิวาส", "น่าน", "บึงกาฬ", "บุรีรัมย์",
-  "ปทุมธานี", "ประจวบคีรีขันธ์", "ปราจีนบุรี", "ปัตตานี", "พระนครศรีอยุธยา", "พะเยา",
-  "พังงา", "พัทลุง", "พิจิตร", "พิษณุโลก", "เพชรบุรี", "เพชรบูรณ์", "แพร่", "ภูเก็ต",
-  "มหาสารคาม", "มุกดาหาร", "แม่ฮ่องสอน", "ยโสธร", "ยะลา", "ร้อยเอ็ด", "ระนอง",
-  "ระยอง", "ราชบุรี", "ลพบุรี", "ลำปาง", "ลำพูน", "เลย", "ศรีสะเกษ", "สกลนคร",
-  "สงขลา", "สตูล", "สมุทรปราการ", "สมุทรสงคราม", "สมุทรสาคร", "สระแก้ว", "สระบุรี",
-  "สิงห์บุรี", "สุโขทัย", "สุพรรณบุรี", "สุราษฎร์ธานี", "สุรินทร์", "หนองคาย",
-  "หนองบัวลำภู", "อ่างทอง", "อุดรธานี", "อุตรดิตถ์", "อุทัยธานี", "อุบลราชธานี",
+  "กรุงเทพมหานคร",
+  "กระบี่",
+  "กาญจนบุรี",
+  "กาฬสินธุ์",
+  "กำแพงเพชร",
+  "ขอนแก่น",
+  "จันทบุรี",
+  "ฉะเชิงเทรา",
+  "ชลบุรี",
+  "ชัยนาท",
+  "ชัยภูมิ",
+  "ชุมพร",
+  "เชียงราย",
+  "เชียงใหม่",
+  "ตรัง",
+  "ตราด",
+  "ตาก",
+  "นครนายก",
+  "นครปฐม",
+  "นครพนม",
+  "นครราชสีมา",
+  "นครศรีธรรมราช",
+  "นครสวรรค์",
+  "นนทบุรี",
+  "นราธิวาส",
+  "น่าน",
+  "บึงกาฬ",
+  "บุรีรัมย์",
+  "ปทุมธานี",
+  "ประจวบคีรีขันธ์",
+  "ปราจีนบุรี",
+  "ปัตตานี",
+  "พระนครศรีอยุธยา",
+  "พะเยา",
+  "พังงา",
+  "พัทลุง",
+  "พิจิตร",
+  "พิษณุโลก",
+  "เพชรบุรี",
+  "เพชรบูรณ์",
+  "แพร่",
+  "ภูเก็ต",
+  "มหาสารคาม",
+  "มุกดาหาร",
+  "แม่ฮ่องสอน",
+  "ยโสธร",
+  "ยะลา",
+  "ร้อยเอ็ด",
+  "ระนอง",
+  "ระยอง",
+  "ราชบุรี",
+  "ลพบุรี",
+  "ลำปาง",
+  "ลำพูน",
+  "เลย",
+  "ศรีสะเกษ",
+  "สกลนคร",
+  "สงขลา",
+  "สตูล",
+  "สมุทรปราการ",
+  "สมุทรสงคราม",
+  "สมุทรสาคร",
+  "สระแก้ว",
+  "สระบุรี",
+  "สิงห์บุรี",
+  "สุโขทัย",
+  "สุพรรณบุรี",
+  "สุราษฎร์ธานี",
+  "สุรินทร์",
+  "หนองคาย",
+  "หนองบัวลำภู",
+  "อ่างทอง",
+  "อุดรธานี",
+  "อุตรดิตถ์",
+  "อุทัยธานี",
+  "อุบลราชธานี",
   "อำนาจเจริญ",
 ];
 
 const markerIcon = new L.Icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconRetinaUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
   iconSize: [25, 41],
   iconAnchor: [12, 41],
@@ -188,7 +254,7 @@ function calculateRectangleBounds(lat, lng, areaRai) {
   const areaM2 = areaRai * 1600;
   const sideLength = Math.sqrt(areaM2);
   const metersPerDegree = 111139;
-  const halfSideLat = (sideLength / 2) / metersPerDegree;
+  const halfSideLat = sideLength / 2 / metersPerDegree;
   const halfSideLng = halfSideLat / Math.cos((lat * Math.PI) / 180);
   const bounds = [
     [lat - halfSideLat, lng - halfSideLng],
@@ -217,7 +283,9 @@ function calculateSubCircleCenters(lat, lng, radii, windDirection) {
   for (const fraction of fractions) {
     const distance = maxDistance * fraction;
     const deltaLat = (distance * Math.cos(rad)) / metersPerDegree;
-    const deltaLng = (distance * Math.sin(rad)) / (metersPerDegree * Math.cos((lat * Math.PI) / 180));
+    const deltaLng =
+      (distance * Math.sin(rad)) /
+      (metersPerDegree * Math.cos((lat * Math.PI) / 180));
     centers.push([lat + deltaLat, lng + deltaLng]);
   }
   return centers;
@@ -246,7 +314,7 @@ function getPMLevel(pmValue) {
 // -----------------------------
 // Component
 // -----------------------------
-function Map({ onLogout }) {
+function Map() {
   const navigate = useNavigate();
   const DEFAULT_CENTER = [13.736717, 100.523186];
   const DEFAULT_ZOOM = 8;
@@ -277,15 +345,16 @@ function Map({ onLogout }) {
   const mapRef = useRef();
 
   // Check login status and load initial markers
+  // แทนที่ useEffect เดิมด้วยโค้ดนี้
   useEffect(() => {
-    const token = localStorage.getItem("authToken");
-    const isLoggedInStored = localStorage.getItem('isLoggedIn') === 'true';
-    console.log('Map useEffect - token:', token, 'isLoggedInStored:', isLoggedInStored);
-    if (!token || !isLoggedInStored) {
-      console.log('Redirecting to /login from Map');
-      navigate('/login', { replace: true });
-      return;
-    }
+    // const token = localStorage.getItem("authToken");
+    // const isLoggedInStored = localStorage.getItem('isLoggedIn') === 'false';
+    // console.log('Map useEffect - token:', token, 'isLoggedInStored:', isLoggedInStored);
+    // if (!token || !isLoggedInStored) {
+    //   console.log('Redirecting to /login from Map');
+    //   navigate('/login', { replace: true });
+    //   return;
+    // }
 
     fetch("http://localhost:3001/api/pm25")
       .then((res) => {
@@ -294,38 +363,115 @@ function Map({ onLogout }) {
       })
       .then((data) => {
         setMarkers(
-          data.map((item) => ({
-            id: item.id,
-            lat: item.lat,
-            lng: item.lng,
-            name: item.location_name || "สถานที่ไม่ระบุ",
-            province: item.province || "",
-            area: item.area_rai || "",
-            result: item.box_model ? {
-              U: item.open_meteo?.avg_wind_speed || 0,
-              b: item.open_meteo?.mixing_height || 0,
-              dir: item.open_meteo?.wind_direction || 0,
-              pm10_min: item.box_model.pm10_min || "0.0",
-              pm10_max: item.box_model.pm10_max || "0.0",
-              pm25_min: item.box_model.pm25_min || "0.0",
-              pm25_max: item.box_model.pm25_max || "0.0",
-              level: getPMLevel(parseFloat(item.box_model.pm25_max)),
-              subCircles: item.dispersion_area?.dust_radius ? [
-                { radius: item.dispersion_area.dust_radius / 5, pm25: item.dispersion_area.red_zone, color: getPMLevel(parseFloat(item.dispersion_area.red_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.red_zone)).level },
-                { radius: item.dispersion_area.dust_radius / 5 * 2, pm25: item.dispersion_area.orange_zone, color: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).level },
-                { radius: item.dispersion_area.dust_radius / 5 * 3, pm25: item.dispersion_area.orange_zone, color: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.orange_zone)).level },
-                { radius: item.dispersion_area.dust_radius / 5 * 4, pm25: item.dispersion_area.green_zone, color: getPMLevel(parseFloat(item.dispersion_area.green_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.green_zone)).level },
-                { radius: item.dispersion_area.dust_radius / 5 * 5, pm25: item.dispersion_area.green_zone, color: getPMLevel(parseFloat(item.dispersion_area.green_zone)).color, level: getPMLevel(parseFloat(item.dispersion_area.green_zone)).level },
-              ] : [],
-              maxCircle: {
-                radius: item.dispersion_area?.max_distance || 0,
-                center: [item.lat, item.lng],
-                pm25: "0.00",
-                color: getPMLevel(0).color,
-                level: getPMLevel(0).level,
-              },
-            } : null,
-          }))
+          data.map((item) => {
+            let result = null;
+
+            if (item.box_model && item.dispersion_area && item.open_meteo) {
+              const U = item.open_meteo.avg_wind_speed || 0;
+              const dir = item.open_meteo.wind_direction || 0;
+              const dustRadius = item.dispersion_area.dust_radius || 0;
+
+              // คำนวณ sub-circles ใหม่จากข้อมูลที่เก็บไว้
+              let subCircles = [];
+              if (dustRadius > 0) {
+                const subCircleRadius = dustRadius / 5;
+                const subCircleRadii = Array(5).fill(subCircleRadius);
+
+                // คำนวณตำแหน่งใหม่ตาม wind direction
+                const subCircleCenters = calculateSubCircleCenters(
+                  item.lat,
+                  item.lng,
+                  subCircleRadii,
+                  dir
+                );
+
+                subCircles = [
+                  {
+                    radius: subCircleRadius,
+                    center: subCircleCenters[0],
+                    pm25: item.dispersion_area.red_zone,
+                    color: getPMLevel(parseFloat(item.dispersion_area.red_zone))
+                      .color,
+                    level: getPMLevel(parseFloat(item.dispersion_area.red_zone))
+                      .level,
+                  },
+                  {
+                    radius: subCircleRadius * 2,
+                    center: subCircleCenters[1],
+                    pm25: item.dispersion_area.orange_zone,
+                    color: getPMLevel(
+                      parseFloat(item.dispersion_area.orange_zone)
+                    ).color,
+                    level: getPMLevel(
+                      parseFloat(item.dispersion_area.orange_zone)
+                    ).level,
+                  },
+                  {
+                    radius: subCircleRadius * 3,
+                    center: subCircleCenters[2],
+                    pm25: item.dispersion_area.orange_zone,
+                    color: getPMLevel(
+                      parseFloat(item.dispersion_area.orange_zone)
+                    ).color,
+                    level: getPMLevel(
+                      parseFloat(item.dispersion_area.orange_zone)
+                    ).level,
+                  },
+                  {
+                    radius: subCircleRadius * 4,
+                    center: subCircleCenters[3],
+                    pm25: item.dispersion_area.green_zone,
+                    color: getPMLevel(
+                      parseFloat(item.dispersion_area.green_zone)
+                    ).color,
+                    level: getPMLevel(
+                      parseFloat(item.dispersion_area.green_zone)
+                    ).level,
+                  },
+                  {
+                    radius: subCircleRadius * 5,
+                    center: subCircleCenters[4],
+                    pm25: item.dispersion_area.green_zone,
+                    color: getPMLevel(
+                      parseFloat(item.dispersion_area.green_zone)
+                    ).color,
+                    level: getPMLevel(
+                      parseFloat(item.dispersion_area.green_zone)
+                    ).level,
+                  },
+                ];
+              }
+
+              result = {
+                U: U,
+                b: item.open_meteo.mixing_height || 0,
+                dir: dir,
+                pm10_min: item.box_model.pm10_min || "0.0",
+                pm10_max: item.box_model.pm10_max || "0.0",
+                pm25_min: item.box_model.pm25_min || "0.0",
+                pm25_max: item.box_model.pm25_max || "0.0",
+                level: getPMLevel(parseFloat(item.box_model.pm25_max)),
+                subCircles: subCircles,
+                maxCircle: {
+                  radius: item.dispersion_area.max_distance || 0,
+                  center: [item.lat, item.lng],
+                  pm25: "0.00",
+                  color: getPMLevel(0).color,
+                  level: getPMLevel(0).level,
+                },
+              };
+            }
+
+            return {
+              id: item.id,
+              lat: item.lat,
+              lng: item.lng,
+              name: item.location_name || "สถานที่ไม่ระบุ",
+              province: item.province || "",
+              area: item.area_rai || "",
+              result: result,
+            };
+          })
         );
       })
       .catch((err) => {
@@ -497,9 +643,16 @@ function Map({ onLogout }) {
 
     if (updates.lat !== undefined && updates.lng !== undefined) {
       try {
-        console.log("Updating location info for coordinates:", updates.lat, updates.lng);
+        console.log(
+          "Updating location info for coordinates:",
+          updates.lat,
+          updates.lng
+        );
         const name = await getPlaceName(updates.lat, updates.lng);
-        const provinceFromApi = await getProvinceFromLatLng(updates.lat, updates.lng);
+        const provinceFromApi = await getProvinceFromLatLng(
+          updates.lat,
+          updates.lng
+        );
         const matchedProvince = findMatchingProvince(provinceFromApi);
 
         setMarkers((prev) =>
@@ -525,9 +678,18 @@ function Map({ onLogout }) {
   };
 
   const simulate = async (id, saveToDatabase = false) => {
-    console.log("Starting simulation with:", { id, date, hour, saveToDatabase });
+    console.log("Starting simulation with:", {
+      id,
+      date,
+      hour,
+      saveToDatabase,
+    });
     if (disableSimulateBtn) {
-      console.log("Simulation disabled: Past date/time selected", { date, hour, currentHour });
+      console.log("Simulation disabled: Past date/time selected", {
+        date,
+        hour,
+        currentHour,
+      });
       toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
       return;
     }
@@ -557,7 +719,10 @@ function Map({ onLogout }) {
     try {
       const response = await fetch(url);
       if (!response.ok) {
-        console.error("Fetch failed:", { status: response.status, statusText: response.statusText });
+        console.error("Fetch failed:", {
+          status: response.status,
+          statusText: response.statusText,
+        });
         throw new Error(`ไม่สามารถดึงข้อมูลสภาพอากาศ: ${response.statusText}`);
       }
       const js = await response.json();
@@ -567,7 +732,10 @@ function Map({ onLogout }) {
         (t) => t === `${date}T${hour.toString().padStart(2, "0")}:00`
       );
       if (idx === -1) {
-        console.log("Hour not found:", { time: js.hourly?.time, selectedTime: `${date}T${hour.toString().padStart(2, "0")}:00` });
+        console.log("Hour not found:", {
+          time: js.hourly?.time,
+          selectedTime: `${date}T${hour.toString().padStart(2, "0")}:00`,
+        });
         throw new Error("ไม่พบข้อมูลชั่วโมงที่เลือก");
       }
 
@@ -602,11 +770,23 @@ function Map({ onLogout }) {
       const pm25_min = parseFloat(0.36 * pm10_min).toFixed(1);
       const pm25_max = parseFloat(0.65 * pm10_max).toFixed(1);
       const level = getPMLevel(parseFloat(pm25_max));
-      console.log("PM values:", { pm10_min, pm10_max, pm25_min, pm25_max, level });
+      console.log("PM values:", {
+        pm10_min,
+        pm10_max,
+        pm25_min,
+        pm25_max,
+        level,
+      });
 
       // Calculate 5 sub-circles and max circle
-      const { subCircles: subCircleRadii, maxRadius } = calculateSubCircleRadii(U);
-      const subCircleCenters = calculateSubCircleCenters(marker.lat, marker.lng, subCircleRadii, dir);
+      const { subCircles: subCircleRadii, maxRadius } =
+        calculateSubCircleRadii(U);
+      const subCircleCenters = calculateSubCircleCenters(
+        marker.lat,
+        marker.lng,
+        subCircleRadii,
+        dir
+      );
       const subCirclePM25 = calculateSubCirclePM25(pm25_max, 5);
       const subCircles = subCircleRadii.map((radius, index) => {
         const pm25 = subCirclePM25[index];
@@ -655,50 +835,77 @@ function Map({ onLogout }) {
       // Save to database only if saveToDatabase is true
       if (saveToDatabase) {
         try {
-          const response = await axios.post("http://localhost:3001/api/save-data", {
-            area: {
-              lat: marker.lat,
-              lng: marker.lng,
-              location_name: marker.name,
-              area_rai: areaRai,
-              province: marker.province,
-              measure_time: `${hour.toString().padStart(2, "0")}:00:00`,
-              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-            },
-            box_model: {
-              officer_id: 1,
-              pm10_min: newResult.pm10_min,
-              pm10_max: newResult.pm10_max,
-              pm25_min: newResult.pm25_min,
-              pm25_max: newResult.pm25_max,
-              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-            },
-            dispersion_area: {
-              box_model_id: null,
-              max_distance: maxRadius,
-              dust_radius: maxRadius,
-              red_zone: subCircles[0]?.pm25,
-              green_zone: maxCircle.pm25,
-              orange_zone: subCircles[Math.floor(subCircles.length / 2)]?.pm25,
-              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-            },
-            open_meteo: {
-              officer_id: 1,
-              record_datetime: `${date} ${hour.toString().padStart(2, "0")}:00:00`,
-              avg_wind_speed: newResult.U,
-              wind_direction: newResult.dir,
-              mixing_height: newResult.b,
-              created_at: new Date().toISOString().slice(0, 19).replace("T", " "),
-            },
-          });
+          const response = await axios.post(
+            "http://localhost:3001/api/save-data",
+            {
+              area: {
+                lat: marker.lat,
+                lng: marker.lng,
+                location_name: marker.name,
+                area_rai: areaRai,
+                province: marker.province,
+                measure_time: `${hour.toString().padStart(2, "0")}:00:00`,
+                created_at: new Date()
+                  .toISOString()
+                  .slice(0, 19)
+                  .replace("T", " "),
+              },
+              box_model: {
+                officer_id: 1,
+                pm10_min: newResult.pm10_min,
+                pm10_max: newResult.pm10_max,
+                pm25_min: newResult.pm25_min,
+                pm25_max: newResult.pm25_max,
+                created_at: new Date()
+                  .toISOString()
+                  .slice(0, 19)
+                  .replace("T", " "),
+              },
+              dispersion_area: {
+                box_model_id: null,
+                max_distance: maxRadius,
+                dust_radius: maxRadius,
+                red_zone: subCircles[0]?.pm25,
+                green_zone: maxCircle.pm25,
+                orange_zone:
+                  subCircles[Math.floor(subCircles.length / 2)]?.pm25,
+                created_at: new Date()
+                  .toISOString()
+                  .slice(0, 19)
+                  .replace("T", " "),
+              },
+              open_meteo: {
+                officer_id: 1,
+                record_datetime: `${date} ${hour
+                  .toString()
+                  .padStart(2, "0")}:00:00`,
+                avg_wind_speed: newResult.U,
+                wind_direction: newResult.dir,
+                mixing_height: newResult.b,
+                created_at: new Date()
+                  .toISOString()
+                  .slice(0, 19)
+                  .replace("T", " "),
+              },
+            }
+          );
           console.log("Backend response:", response.data);
           setMarkers((prev) =>
-            prev.map((m) => (m.id === marker.id ? { ...newMarker, id: response.data.area_id || marker.id } : m))
+            prev.map((m) =>
+              m.id === marker.id
+                ? { ...newMarker, id: response.data.area_id || marker.id }
+                : m
+            )
           );
           setSelectedId(response.data.area_id || marker.id);
           toast.success("บันทึกข้อมูลสำเร็จ");
+          setShowPopup(false);
+          setPopupMarkerId(null);
         } catch (backendErr) {
-          console.error("Backend error:", backendErr.response?.data || backendErr.message);
+          console.error(
+            "Backend error:",
+            backendErr.response?.data || backendErr.message
+          );
           toast.error(`ไม่สามารถบันทึกข้อมูลไป backend: ${backendErr.message}`);
         }
       } else {
@@ -743,18 +950,20 @@ function Map({ onLogout }) {
         setSelectedProvince(selectedMarker.province);
       }
       if (mapRef.current)
-        mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, { duration: 1 });
+        mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, {
+          duration: 1,
+        });
       await simulate(id, false); // Simulate without saving
     }
   };
 
-  const selectedMarker = markers.find((m) => String(m.id) === String(selectedId));
+  const selectedMarker = markers.find(
+    (m) => String(m.id) === String(selectedId)
+  );
 
   return (
     <div className="container mx-auto space-y-6 p-4 relative">
-      <div className="flex justify-end mb-4">
-      
-      </div>
+      <div className="flex justify-end mb-4"></div>
       <div className="mx-auto w-full max-w-7xl rounded-3xl border border-zinc-200 bg-zinc-50 p-10 shadow-xl duration-300">
         <h2 className="mb-4 text-xl font-bold text-zinc-800">
           ตั้งค่าการจำลอง
@@ -783,7 +992,8 @@ function Map({ onLogout }) {
               className="w-full rounded-md border border-zinc-300 px-3 py-2 focus:ring-2 focus:ring-zinc-600 focus:outline-none"
             >
               {Array.from({ length: 24 }, (_, i) => {
-                const isPastHour = isBeforeToday || (isToday && i < currentHour);
+                const isPastHour =
+                  isBeforeToday || (isToday && i < currentHour);
                 return (
                   <option
                     key={i}
@@ -809,7 +1019,11 @@ function Map({ onLogout }) {
               onChange={(e) => handleLatChange(e.target.value)}
               placeholder="กรอกละติจูด"
               className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
-                ${isLatError ? "border-red-500 focus:ring-red-500" : "border-zinc-300 focus:ring-zinc-600"}
+                ${
+                  isLatError
+                    ? "border-red-500 focus:ring-red-500"
+                    : "border-zinc-300 focus:ring-zinc-600"
+                }
               `}
             />
             {isLatError && (
@@ -829,7 +1043,11 @@ function Map({ onLogout }) {
               onChange={(e) => handleLngChange(e.target.value)}
               placeholder="กรอกลองจิจูด"
               className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
-                ${isLngError ? "border-red-500 focus:ring-red-500" : "border-zinc-300 focus:ring-zinc-600"}
+                ${
+                  isLngError
+                    ? "border-red-500 focus:ring-red-500"
+                    : "border-zinc-300 focus:ring-zinc-600"
+                }
               `}
             />
             {isLngError && (
@@ -882,7 +1100,11 @@ function Map({ onLogout }) {
               disabled={!selectedId}
               placeholder={selectedMarker ? "" : "เลือกหมุดก่อน"}
               className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none disabled:bg-zinc-100
-                ${isAreaError ? "border-red-500 focus:ring-red-500" : "border-zinc-300 focus:ring-zinc-600"}
+                ${
+                  isAreaError
+                    ? "border-red-500 focus:ring-red-500"
+                    : "border-zinc-300 focus:ring-zinc-600"
+                }
               `}
             />
             {isAreaError && (
@@ -940,9 +1162,14 @@ function Map({ onLogout }) {
                   },
                 }}
               />
+              {/* แสดง Rectangle เฉพาะ marker ที่ถูกเลือก */}
               {m.id === selectedId && m.area && m.result && (
                 <Rectangle
-                  bounds={calculateRectangleBounds(m.lat, m.lng, parseFloat(m.area))}
+                  bounds={calculateRectangleBounds(
+                    m.lat,
+                    m.lng,
+                    parseFloat(m.area)
+                  )}
                   pathOptions={{
                     color: m.result.level.color || "blue",
                     weight: 2,
@@ -950,28 +1177,30 @@ function Map({ onLogout }) {
                   }}
                 />
               )}
-              {m.id === selectedId && m.area && m.result && m.result.subCircles && (
+              {/* แสดงวงกลมสำหรับทุก marker ที่มี result */}
+              {m.area && m.result && m.result.subCircles && (
                 <>
                   {m.result.subCircles.map((circle, index) => (
                     <Circle
-                      key={index}
+                      key={`${m.id}-sub-${index}`}
                       center={circle.center}
                       radius={circle.radius}
                       pathOptions={{
                         color: circle.color,
-                        weight: 1,
-                        fillOpacity: 0.1,
+                        weight: m.id === selectedId ? 2 : 1, // เส้นหนาขึ้นเมื่อถูกเลือก
+                        fillOpacity: m.id === selectedId ? 0.1 : 0.05, // โปร่งใสน้อยลงเมื่อถูกเลือก
                       }}
                     />
                   ))}
                   {m.result.maxCircle && (
                     <Circle
+                      key={`${m.id}-max`}
                       center={m.result.maxCircle.center}
                       radius={m.result.maxCircle.radius}
                       pathOptions={{
                         color: m.result.maxCircle.color,
-                        weight: 2,
-                        fillOpacity: 0.05,
+                        weight: m.id === selectedId ? 3 : 1, // เส้นหนาขึ้นเมื่อถูกเลือก
+                        fillOpacity: m.id === selectedId ? 0.05 : 0.02,
                       }}
                     />
                   )}
@@ -1003,14 +1232,20 @@ function Map({ onLogout }) {
                     {m.name || "สถานที่ไม่ระบุ"}
                   </div>
                   <div className="text-sm text-gray-600">
-                    จังหวัด: {m.province || "ไม่ระบุ"} | ขนาดพื้นที่: {m.area || "-"} ไร่{" "}
+                    จังหวัด: {m.province || "ไม่ระบุ"} | ขนาดพื้นที่:{" "}
+                    {m.area || "-"} ไร่{" "}
                     {m.result && (
                       <>
-                        | PM2.5 = <span style={{ color: m.result.level.color }}>
+                        | PM2.5 ={" "}
+                        <span style={{ color: m.result.level.color }}>
                           {m.result.pm25_max} µg/m³
                         </span>
                         {m.result.maxCircle ? (
-                          <> | รัศมีฝุ่นใหญ่สุด: {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.</>
+                          <>
+                            {" "}
+                            | รัศมีฝุ่นใหญ่สุด:{" "}
+                            {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
+                          </>
                         ) : null}
                       </>
                     )}
@@ -1086,26 +1321,36 @@ function Map({ onLogout }) {
                               {m.result.U.toFixed(2)} m/s
                             </div>
                             <div>
-                              <span className="font-semibold">รัศมีฝุ่นใหญ่สุด:</span>{" "}
-                              {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
+                              <span className="font-semibold">
+                                รัศมีฝุ่นใหญ่สุด:
+                              </span>{" "}
+                              {(m.result.maxCircle.radius / 1000).toFixed(2)}{" "}
+                              กม.
                             </div>
                             <div>
                               <span className="font-semibold">ทิศลม:</span>{" "}
                               {m.result.dir ?? "--"}°
                             </div>
                             <div>
-                              <span className="font-semibold">Mixing Height:</span>{" "}
+                              <span className="font-semibold">
+                                Mixing Height:
+                              </span>{" "}
                               {m.result.b.toFixed(0)} m
                             </div>
                             <div>
-                              <span className="font-semibold">PM2.5 (Box Model):</span>{" "}
+                              <span className="font-semibold">
+                                PM2.5 (Box Model):
+                              </span>{" "}
                               <span style={{ color: m.result.level.color }}>
-                                {m.result.pm25_max} µg/m³ ({m.result.level.level})
+                                {m.result.pm25_max} µg/m³ (
+                                {m.result.level.level})
                               </span>
                             </div>
                             <hr className="my-2 border-gray-200" />
                             <div>
-                              <span className="font-semibold">🌫 Sub-Circles:</span>
+                              <span className="font-semibold">
+                                🌫 Sub-Circles:
+                              </span>
                             </div>
                             {m.result.subCircles.map((circle, index) => (
                               <div key={index} className="text-gray-700">

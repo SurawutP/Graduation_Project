@@ -1,6 +1,6 @@
 import authService from '../services/authService';
 import dataService from '../services/dataService';
-import officerService from '../services/officerService';
+import officerService from '../services/officerService'
 
 export const testServerConnection = async () => {
   const results = {
