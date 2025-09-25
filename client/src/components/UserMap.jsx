@@ -75,6 +75,7 @@ function calculateSubCircleCenters(lat, lng, radii, windDirection) {
       (metersPerDegree * Math.cos((lat * Math.PI) / 180));
     centers.push([lat + deltaLat, lng + deltaLng]);
   }
+  console.log("sadasdass")
   return centers;
 }
 
