@@ -10,6 +10,8 @@ import authService from './services/authService';
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
+  
+  console.log("first render");
 
   useEffect(() => {
     const checkAuth = async () => {
