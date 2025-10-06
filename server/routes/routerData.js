@@ -5,7 +5,8 @@ const router = express.Router();
 router.get("/pm25", async (req, res) => {
   try {
     const [result] = await db.query(
-      "SELECT a.id, a.lat, a.lng, a.location_name, a.area_rai, a.created_at, a.updated_at, b.pm25_min, b.pm25_max " +
+      "SELECT a.id, a.lat, a.lng, a.location_name, a.area_rai, a.created_at, a.updated_at, " +
+        "b.pm25_min, b.pm25_max, a.province, IFNULL(a.measure_time, '') AS measure_time " +
         "FROM area a LEFT JOIN box_model b ON a.id = b.area_id"
     );
     res.json(result);
@@ -25,25 +26,25 @@ router.post("/save-data", async (req, res) => {
 
     // Insert area data
     const [areaResult] = await connection.query(
-      "INSERT INTO area (lat, lng, location_name, area_rai, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())",
+      "INSERT INTO area (lat, lng, location_name, area_rai, province, measure_time, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())",
       [
         area.lat,
         area.lng,
         area.location_name,
-        area.area_rai
+        area.area_rai,
+        area.province,
+        area.measure_time, // ✅ เพิ่มอันนี้
       ]
     );
 
     // Insert open_meteo data
     const [openMeteoResult] = await connection.query(
-      "INSERT INTO open_meteo (record_datetime, avg_wind_speed, wind_direction, mixing_height, cloud_cover, direct_radiation, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())",
+      "INSERT INTO open_meteo (record_datetime, avg_wind_speed, wind_direction, mixing_height, created_at) VALUES (?, ?, ?, ?, NOW())",
       [
         open_meteo.record_datetime,
         open_meteo.avg_wind_speed,
         open_meteo.wind_direction,
         open_meteo.mixing_height,
-        open_meteo.cloud_cover,
-        open_meteo.direct_radiation
       ]
     );
 
@@ -65,7 +66,7 @@ router.post("/save-data", async (req, res) => {
       message: "Data saved successfully",
       area_id: areaResult.insertId,
       box_model_id: boxResult.insertId,
-      open_meteo_id: openMeteoResult.insertId
+      open_meteo_id: openMeteoResult.insertId,
     });
   } catch (err) {
     if (connection) await connection.rollback();
@@ -79,7 +80,7 @@ router.post("/save-data", async (req, res) => {
 router.put("/update-area/:id", async (req, res) => {
   const id = req.params.id;
   const { lat, lng, location_name, area_rai } = req.body;
-  
+
   try {
     const [result] = await db.query(
       "UPDATE area SET lat = ?, lng = ?, location_name = ?, area_rai = ?, updated_at = NOW() WHERE id = ?",
@@ -107,7 +108,7 @@ router.delete("/delete-area/:id", async (req, res) => {
 
     // ได้ open_meteo_id จาก box_model ก่อนลบ
     const [boxModelData] = await connection.query(
-      "SELECT open_meteo_id FROM box_model WHERE area_id = ?", 
+      "SELECT open_meteo_id FROM box_model WHERE area_id = ?",
       [id]
     );
 
@@ -116,28 +117,36 @@ router.delete("/delete-area/:id", async (req, res) => {
 
     // ลบข้อมูลใน open_meteo ถ้ามีการเชื่อมโยง
     if (boxModelData.length > 0) {
-      const openMeteoIds = boxModelData.map(row => row.open_meteo_id).filter(id => id !== null);
+      const openMeteoIds = boxModelData
+        .map((row) => row.open_meteo_id)
+        .filter((id) => id !== null);
       if (openMeteoIds.length > 0) {
-        await connection.query(
-          "DELETE FROM open_meteo WHERE id IN (?)", 
-          [openMeteoIds]
-        );
+        await connection.query("DELETE FROM open_meteo WHERE id IN (?)", [
+          openMeteoIds,
+        ]);
       }
     }
 
     // ลบข้อมูลใน area
-    const [result] = await connection.query("DELETE FROM area WHERE id = ?", [id]);
+    const [result] = await connection.query("DELETE FROM area WHERE id = ?", [
+      id,
+    ]);
 
     if (result.affectedRows === 0) {
       throw new Error("No record found with the given ID");
     }
 
     await connection.commit();
-    res.send({ message: "Area deleted successfully", affectedRows: result.affectedRows });
+    res.send({
+      message: "Area deleted successfully",
+      affectedRows: result.affectedRows,
+    });
   } catch (err) {
     if (connection) await connection.rollback();
     console.log(err);
-    res.status(500).send({ message: "Error deleting area", error: err.message });
+    res
+      .status(500)
+      .send({ message: "Error deleting area", error: err.message });
   } finally {
     if (connection) connection.release();
   }
@@ -147,13 +156,16 @@ router.delete("/delete-area/:id", async (req, res) => {
 router.put("/update-box-model/:id", async (req, res) => {
   const id = req.params.id;
   const { pm25_min, pm25_max, stability_class } = req.body;
-  
+
   try {
     const [result] = await db.query(
       "UPDATE box_model SET pm25_min = ?, pm25_max = ?, stability_class = ? WHERE id = ?",
       [pm25_min, pm25_max, stability_class, id]
     );
-    res.send({ message: "Box model updated", affectedRows: result.affectedRows });
+    res.send({
+      message: "Box model updated",
+      affectedRows: result.affectedRows,
+    });
   } catch (err) {
     console.log(err);
     res.status(500).send("Error updating box model");
