@@ -335,7 +335,7 @@ function Map() {
     );
     return Math.floor(thailandTime.getHours());
   });
-  const [v_d, setV_d] = useState(0.32); // Deposition velocity (m/s)
+  const [v_d, setV_d] = useState(0.0024); // Deposition velocity (m/s)
   const [markers, setMarkers] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [popupMarkerId, setPopupMarkerId] = useState(null);
@@ -548,7 +548,7 @@ function Map() {
     }
 
     if (mapRef.current) {
-      mapRef.current.flyTo([lat, lng], 13, { duration: 1 });
+      mapRef.current.flyTo([lat, lng], 11, { duration: 1 });
     }
 
     await simulate(newMarker.id, false); // Simulate without saving
@@ -597,24 +597,23 @@ function Map() {
   };
 
   const removeMarker = async (id) => {
+    // หาหมุดจาก state
+
+    // ✅ ถ้ายังไม่ได้บันทึกในฐานข้อมูล (id เป็น temp-xxx)
+    if (String(id).startsWith("temp-")) {
+      setMarkers((prev) => prev.filter((m) => m.id !== id));
+      toast.info("ลบหมุดจำลองแล้ว (ยังไม่ได้บันทึกลงฐานข้อมูล)");
+      return;
+    }
+
+    // ✅ ถ้ามี id จริงใน database
     try {
       const response = await axios.delete(
         `http://localhost:3001/api/delete-area/${id}`
       );
       if (response.status === 200) {
         setMarkers((prev) => prev.filter((m) => m.id !== id));
-        if (selectedId === id) {
-          setSelectedId(null);
-          setInputLat("");
-          setInputLng("");
-        }
-        if (popupMarkerId === id) {
-          setPopupMarkerId(null);
-          setShowPopup(false);
-        }
-        toast.success("ลบข้อมูลสำเร็จ");
-      } else {
-        throw new Error("การลบล้มเหลวจากเซิร์ฟเวอร์");
+        toast.success("ลบข้อมูลจากฐานข้อมูลสำเร็จ");
       }
     } catch (error) {
       console.error("Error deleting marker:", error);
@@ -893,7 +892,7 @@ function Map() {
       }
       if (mapRef.current)
         mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, {
-          duration: 1,
+          duration: 2,
         });
       await simulate(
         id,
@@ -909,199 +908,214 @@ function Map() {
   );
 
   return (
-    <div className="container mx-auto space-y-6 p-4 relative">
-      <div className="flex justify-end mb-4"></div>
-      <div className="mx-auto w-full max-w-7xl rounded-3xl border border-zinc-200 bg-zinc-50 p-10 shadow-xl duration-300">
-        <h2 className="mb-4 text-xl font-bold text-zinc-800">
-          ตั้งค่าการจำลอง
-        </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">
-              วันที่
-            </label>
-            <input
-              type="date"
-              value={date}
-              min={thailandNow.toISOString().slice(0, 10)}
-              max={maxDateStr}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 focus:ring-2 focus:ring-zinc-600 focus:outline-none"
-            />
+    <div className="container mx-auto relative">
+      <div className="max-w-7xl mx-auto mb-10">
+        <div className="bg-white shadow-lg rounded-2xl p-8 border border-gray-200 transition-all duration-300">
+          {/* หัวข้อ */}
+          <div className="flex items-center gap-3 mb-6">
+            <div className="bg-gradient-to-br from-blue-500 to-blue-600 p-3 rounded-xl shadow-md">
+              <Check className="text-white" size={24} />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800">
+              ตั้งค่าการจำลอง
+            </h2>
           </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">
-              ชั่วโมง
-            </label>
-            <select
-              value={hour}
-              onChange={(e) => setHour(Number(e.target.value))}
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 focus:ring-2 focus:ring-zinc-600 focus:outline-none"
-            >
-              {Array.from({ length: 24 }, (_, i) => {
-                const isPastHour =
-                  isBeforeToday || (isToday && i < currentHour);
-                return (
-                  <option
-                    key={i}
-                    value={i}
-                    disabled={isPastHour}
-                    className={isPastHour ? "text-zinc-400" : ""}
-                  >
-                    {i.toString().padStart(2, "0")}.00-
-                    {((i + 1) % 24).toString().padStart(2, "0")}.00
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">
-              Latitude
-            </label>
-            <input
-              type="number"
-              step="any"
-              value={inputLat}
-              onChange={(e) => handleLatChange(e.target.value)}
-              placeholder="กรอกละติจูด"
-              className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
-                ${
+
+          {/* ฟอร์มตั้งค่า */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
+            {/* วันที่ */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                วันที่
+              </label>
+              <input
+                type="date"
+                value={date}
+                min={thailandNow.toISOString().slice(0, 10)}
+                max={maxDateStr}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+
+            {/* ชั่วโมง */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                ชั่วโมง
+              </label>
+              <select
+                value={hour}
+                onChange={(e) => setHour(Number(e.target.value))}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+                {Array.from({ length: 24 }, (_, i) => {
+                  const isPastHour =
+                    isBeforeToday || (isToday && i < currentHour);
+                  return (
+                    <option
+                      key={i}
+                      value={i}
+                      disabled={isPastHour}
+                      className={isPastHour ? "text-gray-400" : ""}
+                    >
+                      {i.toString().padStart(2, "0")}.00 -{" "}
+                      {((i + 1) % 24).toString().padStart(2, "0")}.00
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Latitude */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Latitude
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={inputLat}
+                onChange={(e) => handleLatChange(e.target.value)}
+                placeholder="กรอกละติจูด"
+                className={`w-full rounded-lg border px-3 py-2.5 focus:ring-2 focus:outline-none ${
                   isLatError
                     ? "border-red-500 focus:ring-red-500"
-                    : "border-zinc-300 focus:ring-zinc-600"
-                }
-              `}
-            />
-            {isLatError && (
-              <p className="mt-1 text-xs text-red-500">
-                ❌ ค่าต้องอยู่ระหว่าง -90 ถึง 90
-              </p>
-            )}
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">
-              Longitude
-            </label>
-            <input
-              type="number"
-              step="any"
-              value={inputLng}
-              onChange={(e) => handleLngChange(e.target.value)}
-              placeholder="กรอกลองจิจูด"
-              className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none
-                ${
+                    : "border-gray-300 focus:ring-blue-500"
+                }`}
+              />
+              {isLatError && (
+                <p className="mt-1 text-xs text-red-500">
+                  ❌ ค่าต้องอยู่ระหว่าง -90 ถึง 90
+                </p>
+              )}
+            </div>
+
+            {/* Longitude */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Longitude
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={inputLng}
+                onChange={(e) => handleLngChange(e.target.value)}
+                placeholder="กรอกลองจิจูด"
+                className={`w-full rounded-lg border px-3 py-2.5 focus:ring-2 focus:outline-none ${
                   isLngError
                     ? "border-red-500 focus:ring-red-500"
-                    : "border-zinc-300 focus:ring-zinc-600"
-                }
-              `}
-            />
-            {isLngError && (
-              <p className="mt-1 text-xs text-red-500">
-                ❌ ค่าต้องอยู่ระหว่าง -180 ถึง 180
-              </p>
-            )}
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">
-              จังหวัด
-            </label>
-            <select
-              value={selectedProvince}
-              onChange={async (e) => {
-                const name = e.target.value;
-                setSelectedProvince(name);
-                if (selectedId) updateMarker(selectedId, { province: name });
-                if (name && mapRef.current) await flyToProvince(name, mapRef);
-              }}
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 focus:ring-2 focus:ring-zinc-600 focus:outline-none"
-            >
-              <option value="">เลือกจังหวัด…</option>
-              {TH_PROVINCES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">
-              ขนาดพื้นที่ (ไร่)
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="10000"
-              value={selectedMarker?.area ?? ""}
-              onChange={(e) => {
-                const value = e.target.value;
-                updateMarker(selectedId, { area: value });
-                const num = Number(value);
-                if (num < 1 || num > 10000) {
-                  setIsAreaError(true);
-                } else {
-                  setIsAreaError(false);
-                }
-              }}
-              disabled={!selectedId}
-              placeholder={selectedMarker ? "" : "เลือกหมุดก่อน"}
-              className={`w-full rounded-md border px-3 py-2 focus:ring-2 focus:outline-none disabled:bg-zinc-100
-                ${
+                    : "border-gray-300 focus:ring-blue-500"
+                }`}
+              />
+              {isLngError && (
+                <p className="mt-1 text-xs text-red-500">
+                  ❌ ค่าต้องอยู่ระหว่าง -180 ถึง 180
+                </p>
+              )}
+            </div>
+
+            {/* จังหวัด */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                จังหวัด
+              </label>
+              <select
+                value={selectedProvince}
+                onChange={async (e) => {
+                  const name = e.target.value;
+                  setSelectedProvince(name);
+                  if (selectedId) updateMarker(selectedId, { province: name });
+                  if (name && mapRef.current) await flyToProvince(name, mapRef);
+                }}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+                <option value="">เลือกจังหวัด…</option>
+                {TH_PROVINCES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* พื้นที่ */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                ขนาดพื้นที่ (ไร่)
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="10000"
+                value={selectedMarker?.area ?? ""}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  updateMarker(selectedId, { area: value });
+                  const num = Number(value);
+                  setIsAreaError(num < 1 || num > 10000);
+                }}
+                disabled={!selectedId}
+                placeholder={selectedMarker ? "" : "เลือกหมุดก่อน"}
+                className={`w-full rounded-lg border px-3 py-2.5 focus:ring-2 focus:outline-none disabled:bg-gray-100 ${
                   isAreaError
                     ? "border-red-500 focus:ring-red-500"
-                    : "border-zinc-300 focus:ring-zinc-600"
-                }
-              `}
-            />
-            {isAreaError && (
-              <p className="mt-1 text-sm text-red-500">
-                ❌ กรุณากรอกค่าระหว่าง 1 - 10,000 ไร่ เท่านั้น
+                    : "border-gray-300 focus:ring-blue-500"
+                }`}
+              />
+              {isAreaError && (
+                <p className="mt-1 text-xs text-red-500">
+                  ❌ กรุณากรอกค่าระหว่าง 1 - 10,000 ไร่ เท่านั้น
+                </p>
+              )}
+            </div>
+
+            {/* Deposition Velocity */}
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">
+                Deposition Velocity (m/s)
+              </label>
+              <input
+                type="number"
+                step="0.0001"
+                min="0.0001"
+                max="0.01"
+                value={v_d}
+                onChange={(e) => setV_d(parseFloat(e.target.value) || 0.0024)}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                placeholder="0.0032"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                ค่าเฉลี่ย: 0.001 - 0.01 (ขึ้นกับสภาพพื้นผิว)
               </p>
-            )}
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-zinc-700">
-              Deposition Velocity (m/s)
-            </label>
-            <input
-              type="number"
-              step="0.0001"
-              min="0.0001"
-              max="0.01"
-              value={v_d}
-              onChange={(e) => setV_d(parseFloat(e.target.value) || 0.32)}
-              className="w-full rounded-md border border-zinc-300 px-3 py-2 focus:ring-2 focus:ring-zinc-600 focus:outline-none"
-              placeholder="0.0032"
-            />
-            <p className="mt-1 text-xs text-gray-500">
-              ค่าเฉลี่ย: 0.001-0.01 (ขึ้นกับสภาพพื้นผิว)
-            </p>
-          </div>
-          <div className="lg:col-span-6 md:col-span-2 flex gap-2">
-            <button
-              onClick={() => selectedId && simulate(selectedId, false)}
-              disabled={disableSimulateBtn || !selectedId}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-zinc-800 px-3 py-2 font-medium text-white shadow-sm transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500"
-            >
-              <Check className="h-4 w-4" />
-              <span>จำลองผลกระทบ</span>
-            </button>
-            <button
-              onClick={clearAll}
-              className="flex-1 rounded-lg bg-zinc-600 px-3 py-2 font-medium text-white shadow-sm transition hover:bg-zinc-500"
-            >
-              ล้างทั้งหมด
-            </button>
+            </div>
+
+            {/* ปุ่มควบคุม */}
+            <div className="lg:col-span-6 md:col-span-2 flex flex-col sm:flex-row gap-3 mt-4">
+              <button
+                onClick={() => selectedId && simulate(selectedId, false)}
+                disabled={disableSimulateBtn || !selectedId}
+                className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-600 px-4 py-2.5 font-medium text-white shadow-md hover:shadow-lg transition disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Check className="h-4 w-4" />
+                <span>จำลองผลกระทบ</span>
+              </button>
+
+              <button
+                onClick={clearAll}
+                className="flex-1 rounded-lg bg-gray-600 px-4 py-2.5 font-medium text-white shadow-md hover:bg-gray-500 transition"
+              >
+                ล้างทั้งหมด
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg bg-white shadow-lg z-10">
+      <div className="overflow-hidden rounded-lg bg-white shadow-lg z-10 mb-10">
         <MapContainer
           center={DEFAULT_CENTER}
           zoom={DEFAULT_ZOOM}
-          style={{ height: "500px" }}
+          style={{ height: "600px" }}
           className="relative z-10"
           ref={mapRef}
         >
@@ -1176,200 +1190,188 @@ function Map() {
         </MapContainer>
       </div>
 
+      {/* 🧭 รายการหมุด */}
       {markers.length > 0 && (
-        <div className="relative rounded-lg bg-white p-6 shadow-lg z-20">
-          <h2 className="mb-4 text-xl font-bold">รายการหมุด</h2>
-          <div className="max-h-64 space-y-2 overflow-auto">
+        <div className="relative bg-white rounded-2xl shadow-lg border border-gray-200 p-6 mt-6">
+          {/* หัวข้อ */}
+          <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+            📍 รายการหมุดทั้งหมด
+          </h2>
+
+          {/* รายการหมุด */}
+          <div className="max-h-72 overflow-auto space-y-2">
             {markers.map((m) => (
               <div
                 key={m.id}
-                className={`flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors ${
-                  m.id === selectedId ? "bg-green-50" : "hover:bg-gray-50"
-                }`}
                 onClick={() => togglePopup(m.id)}
                 onMouseDown={() => {
                   setPopupMarkerId(null);
                   setShowPopup(false);
                 }}
+                className={`flex justify-between items-start p-4 rounded-lg border transition-all duration-200 cursor-pointer ${
+                  m.id === selectedId
+                    ? "bg-blue-50 border-blue-300 shadow-sm"
+                    : "hover:bg-gray-50"
+                }`}
               >
+                {/* ข้อมูลหมุด */}
                 <div>
-                  <div className="font-medium">
+                  <p className="font-semibold text-gray-900">
                     {m.name || "สถานที่ไม่ระบุ"}
-                  </div>
-                  <div className="text-sm text-gray-600">
-                    จังหวัด: {m.province || "ไม่ระบุ"} | ขนาดพื้นที่:{" "}
-                    {m.area || "-"} ไร่{" "}
+                  </p>
+
+                  <p className="text-sm text-gray-700 mt-1">
+                    <span className="font-medium">จังหวัด:</span>{" "}
+                    {m.province || "ไม่ระบุ"} |{" "}
+                    <span className="font-medium">พื้นที่:</span>{" "}
+                    {m.area || "-"} ไร่
                     {m.result && (
                       <>
-                        | PM2.5 ={" "}
+                        {" | "}
+                        <span className="font-medium">PM2.5:</span>{" "}
                         <span style={{ color: m.result.level.color }}>
                           {m.result.pm25_max} µg/m³
                         </span>
-                        {m.result.maxCircle ? (
+                        {m.result.maxCircle && (
                           <>
-                            {" "}
-                            | รัศมีฝุ่นใหญ่สุด:{" "}
+                            {" | "}
+                            <span className="font-medium">
+                              รัศมีสูงสุด:
+                            </span>{" "}
                             {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
                           </>
-                        ) : null}
+                        )}
                       </>
                     )}
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">
+                  </p>
+
+                  <p className="text-xs text-gray-500 mt-1">
                     พิกัด: {m.lat.toFixed(6)}, {m.lng.toFixed(6)}
-                  </div>
+                  </p>
                 </div>
+
+                {/* ปุ่มลบหมุด */}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     removeMarker(m.id);
                   }}
-                  className="rounded-md bg-red-500 px-3 py-1 text-white hover:bg-red-600"
+                  className="rounded-md bg-red-500 px-3 py-1 text-white hover:bg-red-600 shadow-sm"
+                  title="ลบหมุดนี้"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ))}
-            {popupMarkerId && (
-              <div
-                className={`fixed inset-0 flex items-center justify-end bg-gray-200/50 z-50 transition-opacity duration-300 ${
-                  showPopup ? "opacity-100" : "opacity-0 pointer-events-none"
-                }`}
-                onMouseDown={(e) => {
-                  if (e.target === e.currentTarget) {
-                    setShowPopup(false);
-                    setTimeout(() => setPopupMarkerId(null), 300);
-                  }
-                }}
-              >
-                <div
-                  className={`bg-white rounded-lg p-6 max-w-md w-full shadow-2xl transform transition-transform duration-300 ${
-                    showPopup ? "scale-100" : "scale-95"
-                  }`}
-                  onMouseDown={(e) => e.stopPropagation()}
-                >
-                  {markers
-                    .filter((m) => m.id === popupMarkerId)
-                    .map((m) => (
-                      <div
-                        key={m.id}
-                        className="space-y-2 text-sm text-gray-900"
-                      >
-                        <div>
-                          <span className="font-semibold">📍ชื่อสถานที่:</span>{" "}
-                          {m.name || "ไม่ระบุ"}
-                        </div>
-                        <div>
-                          <span className="font-semibold">จังหวัด:</span>{" "}
-                          {m.province || "ไม่ระบุ"}
-                        </div>
-                        <div>
-                          <span className="font-semibold">พิกัด:</span> {m.lat},{" "}
-                          {m.lng}
-                        </div>
-                        <div>
-                          <span className="font-semibold">วันที่:</span>{" "}
-                          {m.date || date}
-                        </div>
-                        <div>
-                          <span className="font-semibold">เวลา:</span>{" "}
-                          {(m.hour ?? hour).toString().padStart(2, "0")}.00-
-                          {(((m.hour ?? hour) + 1) % 24)
-                            .toString()
-                            .padStart(2, "0")}
-                          .00
-                        </div>
-                        <div>
-                          <span className="font-semibold">พื้นที่:</span>{" "}
-                          {m.area} ไร่
-                        </div>
-                        {m.result && (
-                          <>
-                            <div>
-                              <span className="font-semibold">ความเร็วลม:</span>{" "}
-                              {m.result.U.toFixed(2)} m/s
-                            </div>
-                            <div>
-                              <span className="font-semibold">
-                                รัศมีฝุ่นใหญ่สุด:
-                              </span>{" "}
-                              {(m.result.maxCircle.radius / 1000).toFixed(2)}{" "}
-                              กม.
-                            </div>
-                            <div>
-                              <span className="font-semibold">ทิศลม:</span>{" "}
-                              {m.result.dir ?? "--"}°
-                            </div>
-                            <div>
-                              <span className="font-semibold">
-                                Mixing Height:
-                              </span>{" "}
-                              {m.result.b.toFixed(0)} m
-                            </div>
-                            <div>
-                              <span className="font-semibold">
-                                Deposition Velocity:
-                              </span>{" "}
-                              {v_d.toFixed(4)} m/s
-                            </div>
-                            <div>
-                              <span className="font-semibold">
-                                PM2.5 (Box Model):
-                              </span>{" "}
-                              <span style={{ color: m.result.level.color }}>
-                                {m.result.pm25_max} µg/m³ (
-                                {m.result.level.level})
-                              </span>
-                            </div>
-                            <div>
-                              <span className="font-semibold">
-                                PM2.5 (Max Circle):
-                              </span>{" "}
-                              <span style={{ color: m.result.maxCircle.color }}>
-                                {m.result.maxCircle.pm25} µg/m³ (
-                                {m.result.maxCircle.level})
-                              </span>
-                            </div>
-                            <hr className="my-2 border-gray-200" />
-                            <div>
-                              <span className="font-semibold">
-                                🌫 Sub-Circles:
-                              </span>
-                            </div>
-                            {m.result.subCircles.map((circle, index) => (
-                              <div key={index} className="text-gray-700">
-                                วงที่ {index + 1}: PM2.5 ={" "}
-                                <span style={{ color: circle.color }}>
-                                  {circle.pm25} µg/m³ ({circle.level})
-                                </span>
-                              </div>
-                            ))}
-                          </>
-                        )}
-                        <div className="flex gap-2 mt-4">
-                          <button
-                            onClick={() => simulate(m.id, true)}
-                            className="flex-1 rounded-md bg-green-500 px-4 py-2 text-white hover:bg-green-600"
-                            disabled={!m.result}
-                          >
-                            ยืนยันผลกระทบ
-                          </button>
-                          <button
-                            onClick={() => {
-                              setShowPopup(false);
-                              setTimeout(() => setPopupMarkerId(null), 300);
-                            }}
-                            className="flex-1 rounded-md bg-zinc-600 px-4 py-2 text-white hover:bg-zinc-700"
-                          >
-                            ปิด
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
           </div>
+
+          {/* 🔍 Popup รายละเอียดหมุด */}
+          {popupMarkerId && (
+            <div
+              className={`fixed inset-1 flex items-center justify-end  backdrop-blur-none z-50 transition-opacity duration-300 ${
+                showPopup ? "opacity-100" : "opacity-0 pointer-events-none"
+              }`}
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) {
+                  setShowPopup(false);
+                  setTimeout(() => setPopupMarkerId(null), 300);
+                }
+              }}
+            >
+              <div
+                className={`bg-white rounded-xl p-6 shadow-2xl border border-gray-200 
+                  transform transition-transform duration-300 ml-auto mr-2
+                  w-full max-w-[350px]  overflow-y-auto max-h-[100vh]
+                  ${showPopup ? "scale-100" : "scale-95"}`}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                {markers
+                  .filter((m) => m.id === popupMarkerId)
+                  .map((m) => (
+                    <div key={m.id} className="space-y-2 text-gray-800 text-sm">
+                      <h3 className="text-lg font-semibold mb-2">
+                        📍 {m.name || "ไม่ระบุ"}
+                      </h3>
+
+                      <p>จังหวัด: {m.province || "ไม่ระบุ"}</p>
+                      <p>
+                        พิกัด: {m.lat}, {m.lng}
+                      </p>
+                      <p>วันที่: {m.date || date}</p>
+                      <p>
+                        เวลา: {(m.hour ?? hour).toString().padStart(2, "0")}.00
+                        -{" "}
+                        {(((m.hour ?? hour) + 1) % 24)
+                          .toString()
+                          .padStart(2, "0")}
+                        .00
+                      </p>
+                      <p>พื้นที่: {m.area} ไร่</p>
+
+                      {m.result && (
+                        <>
+                          <div className="border-t border-gray-200 my-2"></div>
+                          <p>🌬 ความเร็วลม: {m.result.U.toFixed(2)} m/s</p>
+                          <p>
+                             รัศมีฝุ่นใหญ่สุด:{" "}
+                            {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
+                          </p>
+                          <p>🧭 ทิศลม: {m.result.dir ?? "--"}°</p>
+                          <p>☁️ Mixing Height: {m.result.b.toFixed(0)} m</p>
+                          <p>💧 Deposition Velocity: {v_d.toFixed(4)} m/s</p>
+                          <p>
+                             PM2.5 (Box Model):{" "}
+                            <span style={{ color: m.result.level.color }}>
+                              {m.result.pm25_max} µg/m³ ({m.result.level.level})
+                            </span>
+                          </p>
+                          <p>
+                             PM2.5 (Max Circle):{" "}
+                            <span style={{ color: m.result.maxCircle.color }}>
+                              {m.result.maxCircle.pm25} µg/m³ (
+                              {m.result.maxCircle.level})
+                            </span>
+                          </p>
+
+                          {/* Sub-Circles */}
+                          <hr className="my-2 border-gray-200" />
+                          <p className="font-medium">🌫 Sub-Circles:</p>
+                          {m.result.subCircles.map((circle, i) => (
+                            <p key={i} className="text-gray-700">
+                              วงที่ {i + 1}:{" "}
+                              <span style={{ color: circle.color }}>
+                                {circle.pm25} µg/m³ ({circle.level})
+                              </span>
+                            </p>
+                          ))}
+                        </>
+                      )}
+
+                      {/* ปุ่มยืนยัน / ปิด */}
+                      <div className="flex gap-2 mt-4">
+                        <button
+                          onClick={() => simulate(m.id, true)}
+                          disabled={!m.result}
+                          className="flex-1 rounded-md bg-green-500 px-4 py-2 text-white font-medium hover:bg-green-600 transition disabled:bg-gray-300 disabled:cursor-not-allowed"
+                        >
+                          ยืนยันผลกระทบ
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setShowPopup(false);
+                            setTimeout(() => setPopupMarkerId(null), 300);
+                          }}
+                          className="flex-1 rounded-md bg-gray-600 px-4 py-2 text-white font-medium hover:bg-gray-500 transition"
+                        >
+                          ปิด
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
