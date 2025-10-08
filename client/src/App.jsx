@@ -1,35 +1,38 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import Login from './page/login';
-// import Home from './page/home';
-import Map from './page/map';
-import authService from './services/authService';
+import React, { useState, useEffect } from "react";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
+import Login from "./page/login";
+import Map from "./page/map";
+import UserMap from "./components/UserMap";
+import History from "./components/history"; // ✅ เพิ่มบรรทัดนี้
+
+import authService from "./services/authService";
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
-  
-  console.log("first render");
 
   useEffect(() => {
     const checkAuth = async () => {
-      // Check if user has token or refresh token
-      if (authService.isAuthenticated()) {
-        // If only refresh token exists (no access token), it will be refreshed on first API call
-        setIsLoggedIn(true);
+      try {
+        const authStatus = authService.isAuthenticated();
+        setIsLoggedIn(authStatus);
+      } catch (error) {
+        console.error("Auth check error:", error);
       }
       setLoading(false);
     };
-
     checkAuth();
   }, []);
 
-  const handleLogin = (status) => {
-    setIsLoggedIn(status);
-  };
-
+  const handleLogin = (status) => setIsLoggedIn(status);
   const handleLogout = () => {
     authService.logout();
     setIsLoggedIn(false);
@@ -45,29 +48,61 @@ function App() {
 
   return (
     <Router>
-      <div>
-        <Routes>
-          <Route 
-            path="/login" 
-            element={
-              isLoggedIn ? <Navigate to="/map" replace /> : <Login onLogin={handleLogin} />
-            } 
-          />
-          <Route 
-            path="/map" 
-            element={
-              isLoggedIn ? <Map onLogout={handleLogout} /> : <Navigate to="/login" replace />
-            } 
-          />
-          <Route 
-            path="/" 
-            element={
-              isLoggedIn ? <Map onLogout={handleLogout} /> : <Navigate to="/login" replace />
-            } 
-          />
-        </Routes>
-        <ToastContainer position="top-right" autoClose={3000} />
-      </div>
+      <Routes>
+        {/* 🔹 หน้า Login */}
+        <Route
+          path="/login"
+          element={
+            isLoggedIn ? (
+              <Navigate to="/map" replace />
+            ) : (
+              <Login onLogin={handleLogin} />
+            )
+          }
+        />
+
+        {/* 🔹 แผนที่หลัก (สำหรับเจ้าหน้าที่ที่ล็อกอินแล้ว) */}
+        <Route
+          path="/map"
+          element={
+            isLoggedIn ? (
+              <Map onLogout={handleLogout} />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+
+        {/* 🔹 หน้าประวัติการจุดเผา */}
+        <Route
+          path="/history"
+          element={
+            isLoggedIn ? (
+              <History onLogout={handleLogout} /> // ✅ เพิ่ม route นี้
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+
+        {/* 🔹 แผนที่สำหรับผู้ใช้ทั่วไป */}
+        <Route path="/user" element={<UserMap />} />
+        <Route path="/usermap" element={<UserMap />} />
+
+        {/* 🔹 เส้นทางเริ่มต้น */}
+        <Route
+          path="/"
+          element={
+            isLoggedIn ? (
+              <Navigate to="/map" replace />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+      </Routes>
+
+      <ToastContainer position="top-right" autoClose={3000} />
     </Router>
   );
 }
