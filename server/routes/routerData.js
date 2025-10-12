@@ -6,8 +6,11 @@ router.get("/pm25", async (req, res) => {
   try {
     const [result] = await db.query(
       "SELECT a.id, a.lat, a.lng, a.location_name, a.area_rai, a.created_at, a.updated_at, " +
-        "b.pm25_min, b.pm25_max, a.province, IFNULL(a.measure_time, '') AS measure_time " +
-        "FROM area a LEFT JOIN box_model b ON a.id = b.area_id"
+        "b.pm25_min, b.pm25_max, a.province, IFNULL(a.measure_time, '') AS measure_time, " +
+        "o.avg_wind_speed, o.wind_direction, o.mixing_height " +
+        "FROM area a " +
+        "LEFT JOIN box_model b ON a.id = b.area_id " +
+        "LEFT JOIN open_meteo o ON b.open_meteo_id = o.id"
     );
     res.json(result);
   } catch (err) {

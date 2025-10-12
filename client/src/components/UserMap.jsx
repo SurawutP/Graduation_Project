@@ -340,9 +340,8 @@ function calculateSubCircleRadii(U) {
   return { subCircles: subCircleRadii, maxRadius: maxDistanceMeters };
 }
 
-// Calculate PM2.5 using decay rate k = v_d / (U * b)
-function calculateDecayPM25(pm25_max, distance, b, U, v_d) {
-  const k = v_d / b; // 1/m
+function calculateDecayPM25(pm25_max, distance, b, v_d) {
+  const k = v_d / b;
   const pm25 = pm25_max * Math.exp(-k * distance);
   return Number.parseFloat(pm25).toFixed(2);
 }
@@ -362,24 +361,17 @@ function getPMLevel(pmValue) {
 
 // Format measure_time to Thai time
 function formatThaiTime(utcDateString) {
-  if (!utcDateString || utcDateString === "ไม่ระบุ") return "ไม่ระบุ";
-  try {
-    const utcDate = new Date(utcDateString);
-    const thailandDate = new Date(
-      utcDate.toLocaleString("en-US", { timeZone: "Asia/Bangkok" })
-    );
-    return thailandDate.toLocaleString("th-TH", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  } catch (e) {
-    console.warn("Invalid measure_time format:", utcDateString, e.message);
-    return "ไม่ระบุ";
-  }
+  if (!utcDateString) return "ไม่ระบุ";
+  const utcDate = new Date(utcDateString);
+  const thailandDate = new Date(utcDate.getTime() + 7 * 60 * 60 * 1000);
+  return thailandDate.toLocaleString("th-TH", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
 // Fetch daily weather forecast
@@ -439,7 +431,7 @@ async function simulateDispersion(marker) {
   }
 
   const areaRai = Number.parseFloat(marker.area);
-  const v_d = 0.32; // Deposition velocity (m/s) as in Map.jsx
+  const v_d = 0.0024; // Deposition velocity (m/s) as in Map.jsx
 
   // Get current weather data
   const now = new Date();
@@ -572,77 +564,74 @@ function UserMap() {
       .then((data) => {
         setMarkers(
           data.map((item) => {
-            let result = null;
-            const v_d = 0.32; // Deposition velocity (m/s) as in Map.jsx
+            // ✅ 1. ใช้ค่า PM2.5 จากฐานข้อมูลโดยตรง
+            const pm25_min = Number(item.pm25_min ?? 0);
+            const pm25_max = Number(item.pm25_max ?? 0);
+            const level = getPMLevel(pm25_max);
+            const v_d = 0.0024; // ค่า deposition velocity คงที่
 
-            if (item.box_model && item.dispersion_area && item.open_meteo) {
-              const U = item.open_meteo.avg_wind_speed || 0;
-              const dir = item.open_meteo.wind_direction || 0;
-              const b = item.open_meteo.mixing_height || 0;
+            // ✅ 2. ใช้ค่าลมจากฐานข้อมูล open_meteo (ไม่ต้องดึงจาก API)
+            const U = item.open_meteo?.avg_wind_speed ?? 1.0;
+            const dir =item.open_meteo?.wind_direction ?? item.wind_direction ?? 90; // ถ้าไม่มีให้ 90°
+            console.log("dir", dir);
+            const b = item.open_meteo?.mixing_height ?? 1000; // ถ้าไม่มีให้ 1000 m
 
-              // Calculate sub-circles to match Map.jsx
-              let subCircles = [];
-              if (item.dispersion_area.dust_radius > 0) {
-                const subCircleRadius = item.dispersion_area.dust_radius / 5;
-                const subCircleRadii = Array(5).fill(subCircleRadius);
-                const subCircleCenters = calculateSubCircleCenters(
-                  item.lat,
-                  item.lng,
-                  subCircleRadii,
-                  dir
-                );
+            // ✅ 3. ใช้ค่ารัศมีจากฐานข้อมูล dispersion_area ก่อน ถ้าไม่มีค่อย fallback
+            const dispersionRadius = item.dispersion_area?.dust_radius ?? Math.max(U * 3600, 1000); // ถ้าไม่มี ใช้ค่าความเร็วลมแทน
 
-                const maxDistance =
-                  item.dispersion_area.dust_radius - subCircleRadius;
-                const midpoints = [0.1, 0.3, 0.5, 0.7, 0.9];
-                subCircles = subCircleRadii.map((radius, index) => {
-                  const distance = maxDistance * midpoints[index];
-                  const pm25 = calculateDecayPM25(
-                    item.box_model.pm25_max,
-                    distance,
-                    b,
-                    U,
-                    v_d
-                  );
-                  const circleLevel = getPMLevel(Number.parseFloat(pm25));
-                  return {
-                    radius,
-                    center: subCircleCenters[index],
-                    pm25,
-                    color: circleLevel.color,
-                    level: circleLevel.level,
-                  };
-                });
-              }
+            // ✅ 4. สร้างวงกลมย่อย 5 วง
+            const subCircleRadius = dispersionRadius / 5;
+            const subCircleRadii = Array(5).fill(subCircleRadius);
+            const trueWindDir = (dir + 180) % 360; // กลับทิศลมให้ถูก
+            console.log("trueWindDir", trueWindDir);
+            const subCircleCenters = calculateSubCircleCenters(
+              item.lat,
+              item.lng,
+              subCircleRadii,
+              trueWindDir
+            );
 
-              const pm25_maxCircle = calculateDecayPM25(
-                item.box_model.pm25_max,
-                item.dispersion_area.max_distance || 0,
-                b,
-                U,
-                v_d
-              );
+            const maxDistance = dispersionRadius - subCircleRadius;
+            const midpoints = [0.1, 0.3, 0.5, 0.7, 0.9];
 
-              result = {
-                U: U,
-                b: b,
-                dir: dir,
-                pm10_min: item.box_model.pm10_min || "0.0",
-                pm10_max: item.box_model.pm10_max || "0.0",
-                pm25_min: item.box_model.pm25_min || "0.0",
-                pm25_max: item.box_model.pm25_max || "0.0",
-                level: getPMLevel(Number.parseFloat(item.box_model.pm25_max)),
-                subCircles: subCircles,
-                maxCircle: {
-                  radius: item.dispersion_area.max_distance || 0,
-                  center: [item.lat, item.lng],
-                  pm25: pm25_maxCircle,
-                  color: getPMLevel(Number.parseFloat(pm25_maxCircle)).color,
-                  level: getPMLevel(Number.parseFloat(pm25_maxCircle)).level,
-                },
-                isCalculated: true,
+            const subCircles = subCircleRadii.map((radius, index) => {
+              const distance = maxDistance * midpoints[index];
+              const pm25 = calculateDecayPM25(pm25_max, distance, b, v_d);
+              const circleLevel = getPMLevel(Number(pm25));
+              return {
+                radius,
+                center: subCircleCenters[index],
+                pm25,
+                color: circleLevel.color,
+                level: circleLevel.level,
               };
-            }
+            });
+
+            // ✅ 5. วงกลมใหญ่สุด (ใช้รัศมี DB + ค่าจาก DB)
+            const pm25_maxCircle = calculateDecayPM25(
+              pm25_max,
+              dispersionRadius,
+              b,
+              v_d
+            );
+
+            const result = {
+              U,
+              b,
+              dir,
+              pm25_min: pm25_min.toFixed(1),
+              pm25_max: pm25_max.toFixed(1),
+              level: level,
+              subCircles,
+              maxCircle: {
+                radius: dispersionRadius,
+                center: [item.lat, item.lng],
+                pm25: pm25_maxCircle,
+                color: getPMLevel(Number(pm25_maxCircle)).color,
+                level: getPMLevel(Number(pm25_maxCircle)).level,
+              },
+              isCalculated: true, // ✅ จากฐานข้อมูล
+            };
 
             return {
               id: item.id,
@@ -652,7 +641,7 @@ function UserMap() {
               province: item.province || "ไม่ระบุ",
               area: item.area_rai || "",
               measure_time: item.measure_time || "ไม่ระบุ",
-              result: result,
+              result,
             };
           })
         );
@@ -809,21 +798,27 @@ function UserMap() {
     } else {
       setSelectedMarkerId(id);
 
-      // Use stored data if available
+      // ✅ ถ้ามีผลจากฐานข้อมูลแล้ว ไม่ต้องจำลองใหม่
       if (selectedMarker.result && selectedMarker.result.isCalculated) {
-        console.log("Using stored data for marker:", id);
-      } else {
-        // Calculate new data if no stored data
-        const newResult = await simulateDispersion(selectedMarker);
-        if (newResult) {
-          setMarkers((prev) =>
-            prev.map((m) =>
-              m.id === id
-                ? { ...m, result: { ...newResult, isCalculated: false } }
-                : m
-            )
-          );
+        console.log("ใช้ค่าจากฐานข้อมูล:", id);
+        if (mapRef.current) {
+          mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, {
+            duration: 1,
+          });
         }
+        return; // ออกจากฟังก์ชันทันที
+      }
+
+      // ❌ ถ้าไม่มีข้อมูลในฐาน ให้จำลองใหม่
+      const newResult = await simulateDispersion(selectedMarker);
+      if (newResult) {
+        setMarkers((prev) =>
+          prev.map((m) =>
+            m.id === id
+              ? { ...m, result: { ...newResult, isCalculated: false } }
+              : m
+          )
+        );
       }
 
       if (mapRef.current) {

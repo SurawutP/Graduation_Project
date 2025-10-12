@@ -292,7 +292,7 @@ function calculateSubCircleCenters(lat, lng, radii, windDirection) {
 }
 
 // Calculate PM2.5 using decay rate k = v_d / (U * b)
-function calculateDecayPM25(pm25_max, distance, b, U, v_d) {
+function calculateDecayPM25(pm25_max, distance, b, v_d) {
   console.log("ระยะ", distance, "ความสูง", b, "vd", v_d);
   const k = v_d / b; // 1/m
   console.log("", k);
@@ -335,7 +335,7 @@ function Map() {
     );
     return Math.floor(thailandTime.getHours());
   });
-  const [v_d, setV_d] = useState(0.0024); // Deposition velocity (m/s)
+  // Deposition velocity (m/s)
   const [markers, setMarkers] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [popupMarkerId, setPopupMarkerId] = useState(null);
@@ -347,8 +347,7 @@ function Map() {
   const [isLngError, setIsLngError] = useState(false);
   const [isAreaError, setIsAreaError] = useState(false);
   const mapRef = useRef();
-
-  // Check login status and load initial markers
+  const v_d = 0.0024;
   useEffect(() => {
     fetch("http://localhost:3001/api/pm25")
       .then((res) => {
@@ -356,7 +355,6 @@ function Map() {
         return res.json();
       })
       .then((data) => {
-        console.log("Fetched PM25 data:", data);
         setMarkers(
           data.map((item) => {
             let result = null;
@@ -365,7 +363,7 @@ function Map() {
               const dir = item.open_meteo.wind_direction || 0;
               const dustRadius = item.dispersion_area.dust_radius || 0;
               const b = item.open_meteo.mixing_height || 0;
-
+              console.log("dir", dir);
               // คำนวณ sub-circles ใหม่จากข้อมูลที่เก็บไว้
               let subCircles = [];
               if (dustRadius > 0) {
@@ -373,11 +371,14 @@ function Map() {
                 const subCircleRadii = Array(5).fill(subCircleRadius);
 
                 // คำนวณตำแหน่งใหม่ตาม wind direction
+
+                const trueWindDir = (dir + 180) % 360; // กลับทิศลมให้ถูก
+                console.log("trueWindDir", trueWindDir);
                 const subCircleCenters = calculateSubCircleCenters(
                   item.lat,
                   item.lng,
                   subCircleRadii,
-                  dir
+                  trueWindDir
                 );
 
                 const maxDistance = dustRadius - subCircleRadius;
@@ -388,7 +389,6 @@ function Map() {
                     item.box_model.pm25_max,
                     distance,
                     b,
-                    U,
                     v_d
                   );
                   const circleLevel = getPMLevel(parseFloat(pm25));
@@ -406,7 +406,6 @@ function Map() {
                 item.box_model.pm25_max,
                 item.dispersion_area.max_distance || 0,
                 b,
-                U,
                 v_d
               );
 
@@ -751,17 +750,18 @@ function Map() {
       // Sub-circles
       const { subCircles: subCircleRadii, maxRadius } =
         calculateSubCircleRadii(U);
+        const trueWindDir = (dir + 180) % 360; // กลับทิศลมให้ถูก
       const subCircleCenters = calculateSubCircleCenters(
         marker.lat,
         marker.lng,
         subCircleRadii,
-        dir
+        trueWindDir
       );
       const maxDistance = maxRadius - subCircleRadii[0];
       const midpoints = [0.1, 0.3, 0.5, 0.7, 0.9];
       const subCircles = subCircleRadii.map((radius, index) => {
         const distance = maxDistance * midpoints[index];
-        const pm25 = calculateDecayPM25(pm25_max, distance, b, U, v_d);
+        const pm25 = calculateDecayPM25(pm25_max, distance, b, v_d);
         const pm25_num = parseFloat(pm25);
         const circleLevel = getPMLevel(pm25_num);
         return {
@@ -773,7 +773,7 @@ function Map() {
         };
       });
 
-      const pm25_maxCircle = calculateDecayPM25(pm25_max, maxRadius, b, U, v_d);
+      const pm25_maxCircle = calculateDecayPM25(pm25_max, maxRadius, b, v_d);
       const maxCircle = {
         radius: maxRadius,
         center: [marker.lat, marker.lng],
@@ -1070,24 +1070,6 @@ function Map() {
             </div>
 
             {/* Deposition Velocity */}
-            <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">
-                Deposition Velocity (m/s)
-              </label>
-              <input
-                type="number"
-                step="0.0001"
-                min="0.0001"
-                max="0.01"
-                value={v_d}
-                onChange={(e) => setV_d(parseFloat(e.target.value) || 0.0024)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                placeholder="0.0032"
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                ค่าเฉลี่ย: 0.001 - 0.01 (ขึ้นกับสภาพพื้นผิว)
-              </p>
-            </div>
 
             {/* ปุ่มควบคุม */}
             <div className="lg:col-span-6 md:col-span-2 flex flex-col sm:flex-row gap-3 mt-4">
@@ -1180,6 +1162,7 @@ function Map() {
                         color: m.result.maxCircle.color,
                         weight: m.id === selectedId ? 3 : 1, // เส้นหนาขึ้นเมื่อถูกเลือก
                         fillOpacity: m.id === selectedId ? 0.05 : 0.02,
+                        dashArray: "10 10",
                       }}
                     />
                   )}
@@ -1313,20 +1296,20 @@ function Map() {
                           <div className="border-t border-gray-200 my-2"></div>
                           <p>🌬 ความเร็วลม: {m.result.U.toFixed(2)} m/s</p>
                           <p>
-                             รัศมีฝุ่นใหญ่สุด:{" "}
+                            รัศมีฝุ่นใหญ่สุด:{" "}
                             {(m.result.maxCircle.radius / 1000).toFixed(2)} กม.
                           </p>
                           <p>🧭 ทิศลม: {m.result.dir ?? "--"}°</p>
                           <p>☁️ Mixing Height: {m.result.b.toFixed(0)} m</p>
                           <p>💧 Deposition Velocity: {v_d.toFixed(4)} m/s</p>
                           <p>
-                             PM2.5 (Box Model):{" "}
+                            PM2.5 (Box Model):{" "}
                             <span style={{ color: m.result.level.color }}>
                               {m.result.pm25_max} µg/m³ ({m.result.level.level})
                             </span>
                           </p>
                           <p>
-                             PM2.5 (Max Circle):{" "}
+                            PM2.5 (Max Circle):{" "}
                             <span style={{ color: m.result.maxCircle.color }}>
                               {m.result.maxCircle.pm25} µg/m³ (
                               {m.result.maxCircle.level})

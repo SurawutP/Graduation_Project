@@ -164,7 +164,6 @@ function History({ onLogout }) {
             title: "จำนวนทั้งหมด",
             value: filteredData.length,
             unit: "รายการ",
-            icon: <Activity size={40} className="text-blue-500" />,
           },
           {
             title: "พื้นที่รวม",
@@ -172,7 +171,6 @@ function History({ onLogout }) {
               .reduce((sum, item) => sum + (parseFloat(item.area_rai) || 0), 0)
               .toFixed(2),
             unit: "ไร่",
-            icon: <MapPin size={40} className="text-blue-500" />,
           },
           // {
           //   title: "PM2.5 เฉลี่ย",
