@@ -42,7 +42,7 @@ router.post("/save-data", async (req, res) => {
 
     // Insert open_meteo data
     const [openMeteoResult] = await connection.query(
-      "INSERT INTO open_meteo (record_datetime, avg_wind_speed, wind_direction, mixing_height, created_at) VALUES (?, ?, ?, ?, NOW())",
+      "INSERT INTO open_meteo (record_datetime, avg_wind_speed, wind_direction, mixing_height, created_time) VALUES (?, ?, ?, ?, NOW())",
       [
         open_meteo.record_datetime,
         open_meteo.avg_wind_speed,
@@ -53,7 +53,7 @@ router.post("/save-data", async (req, res) => {
 
     // Insert box_model data
     const [boxResult] = await connection.query(
-      "INSERT INTO box_model (officer_id, area_id, open_meteo_id, pm25_min, pm25_max, created_at) VALUES (?, ?, ?, ?, ?, NOW())",
+      "INSERT INTO box_model (officer_id, area_id, open_meteo_id, pm25_min, pm25_max, created_time) VALUES (?, ?, ?, ?, ?, NOW())",
       [
         box_model.officer_id,
         areaResult.insertId,

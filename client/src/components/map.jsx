@@ -303,13 +303,13 @@ function calculateDecayPM25(pm25_max, distance, b, v_d) {
 
 // Determine PM2.5 level and color
 function getPMLevel(pmValue) {
-  if (pmValue > 0 && pmValue <= 15.0)
+  if (pmValue >= 0 && pmValue <= 15)
     return { level: "ดีมาก", color: "#03b0f5" };
-  else if (pmValue > 15.1 && pmValue <= 25.0)
+  else if (pmValue > 15 && pmValue <= 25)
     return { level: "ดี", color: "#66CC00" };
-  else if (pmValue > 25.1 && pmValue <= 37.5)
+  else if (pmValue > 25 && pmValue <= 37.5)
     return { level: "ปานกลาง", color: "#FFCE00" };
-  else if (pmValue > 37.6 && pmValue <= 75.0)
+  else if (pmValue > 37.5 && pmValue <= 75)
     return { level: "เริ่มมีผลต่อสุขภาพ", color: "#FF6600" };
   else return { level: "มีผลต่อสุขภาพ", color: "#FF0000" };
 }
@@ -358,87 +358,92 @@ function Map() {
         setMarkers(
           data.map((item) => {
             let result = null;
-            if (item.box_model && item.dispersion_area && item.open_meteo) {
-              const U = item.open_meteo.avg_wind_speed || 0;
-              const dir = item.open_meteo.wind_direction || 0;
-              const dustRadius = item.dispersion_area.dust_radius || 0;
-              const b = item.open_meteo.mixing_height || 0;
-              console.log("dir", dir);
-              // คำนวณ sub-circles ใหม่จากข้อมูลที่เก็บไว้
-              let subCircles = [];
-              if (dustRadius > 0) {
-                const subCircleRadius = dustRadius / 5;
-                const subCircleRadii = Array(5).fill(subCircleRadius);
 
-                // คำนวณตำแหน่งใหม่ตาม wind direction
+            // ✅ ใช้ค่าจาก DB โดยตรง (ไม่ต้องมี item.box_model)
+            if (
+              item.pm25_max !== null &&
+              item.avg_wind_speed !== null &&
+              item.wind_direction !== null &&
+              item.mixing_height !== null &&
+              item.dust_radius !== null
+            ) {
+              const U = item.avg_wind_speed || 0;
+              const dir = item.wind_direction || 0;
+              const b = item.mixing_height || 0;
+              const dustRadius =
+                item.dust_radius ||
+                item.max_distance ||
+                Math.max(U * 3600, 1000);
 
-                const trueWindDir = (dir + 180) % 360; // กลับทิศลมให้ถูก
-                console.log("trueWindDir", trueWindDir);
-                const subCircleCenters = calculateSubCircleCenters(
-                  item.lat,
-                  item.lng,
-                  subCircleRadii,
-                  trueWindDir
+              // ✅ กลับทิศลมให้พัด “ไป” ไม่ใช่ “มา”
+              const trueWindDir = (dir + 180) % 360;
+
+              // ✅ วงย่อย
+              const subCircleRadius = dustRadius / 5;
+              const subCircleRadii = Array(5).fill(subCircleRadius);
+              const subCircleCenters = calculateSubCircleCenters(
+                item.lat,
+                item.lng,
+                subCircleRadii,
+                trueWindDir
+              );
+
+              const maxDistance = dustRadius - subCircleRadius;
+              const midpoints = [0.1, 0.3, 0.5, 0.7, 0.9];
+              const subCircles = subCircleRadii.map((radius, index) => {
+                const distance = maxDistance * midpoints[index];
+                const pm25 = calculateDecayPM25(
+                  item.pm25_max,
+                  distance,
+                  b,
+                  v_d
                 );
+                const circleLevel = getPMLevel(Number(pm25));
+                return {
+                  radius,
+                  center: subCircleCenters[index],
+                  pm25,
+                  color: circleLevel.color,
+                  level: circleLevel.level,
+                };
+              });
 
-                const maxDistance = dustRadius - subCircleRadius;
-                const midpoints = [0.1, 0.3, 0.5, 0.7, 0.9]; // Midpoints of rings
-                subCircles = subCircleRadii.map((radius, index) => {
-                  const distance = maxDistance * midpoints[index];
-                  const pm25 = calculateDecayPM25(
-                    item.box_model.pm25_max,
-                    distance,
-                    b,
-                    v_d
-                  );
-                  const circleLevel = getPMLevel(parseFloat(pm25));
-                  return {
-                    radius,
-                    center: subCircleCenters[index],
-                    pm25,
-                    color: circleLevel.color,
-                    level: circleLevel.level,
-                  };
-                });
-              }
-
-              const maxCirclePM25 = calculateDecayPM25(
-                item.box_model.pm25_max,
-                item.dispersion_area.max_distance || 0,
+              // ✅ วงกลมใหญ่สุด
+              const pm25_maxCircle = calculateDecayPM25(
+                item.pm25_max,
+                dustRadius,
                 b,
                 v_d
               );
+              const maxCircle = {
+                radius: dustRadius,
+                center: [item.lat, item.lng],
+                pm25: pm25_maxCircle,
+                color: getPMLevel(Number(pm25_maxCircle)).color,
+                level: getPMLevel(Number(pm25_maxCircle)).level,
+              };
 
               result = {
-                U: U,
-                b: b,
-                dir: dir,
-                pm10_min: item.box_model.pm10_min || "0.0",
-                pm10_max: item.box_model.pm10_max || "0.0",
-                pm25_min: item.box_model.pm25_min || "0.0",
-                pm25_max: item.box_model.pm25_max || "0.0",
-                level: getPMLevel(parseFloat(item.box_model.pm25_max)),
-                subCircles: subCircles,
-                maxCircle: {
-                  radius: item.dispersion_area.max_distance || 0,
-                  center: [item.lat, item.lng],
-                  pm25: maxCirclePM25,
-                  color: getPMLevel(parseFloat(maxCirclePM25)).color,
-                  level: getPMLevel(parseFloat(maxCirclePM25)).level,
-                },
+                U,
+                b,
+                dir,
+                pm25_min: Number(item.pm25_min || 0).toFixed(1),
+                pm25_max: Number(item.pm25_max || 0).toFixed(1),
+                level: getPMLevel(item.pm25_max),
+                subCircles,
+                maxCircle,
               };
             }
 
-            // ✅ ดึงเวลาจำลองจาก measure_time (เก็บใน DB)
+            // ✅ เวลาจำลองจาก DB
             let savedDate = null;
             let savedHour = null;
             if (item.measure_time && typeof item.measure_time === "string") {
               try {
-                const utcDate = new Date(item.measure_time); // UTC จาก DB
+                const utcDate = new Date(item.measure_time);
                 const thailandDate = new Date(
                   utcDate.toLocaleString("en-US", { timeZone: "Asia/Bangkok" })
                 );
-
                 savedDate = thailandDate.toISOString().slice(0, 10);
                 savedHour = thailandDate.getHours();
               } catch (e) {
@@ -454,11 +459,11 @@ function Map() {
               id: item.id,
               lat: item.lat,
               lng: item.lng,
-              name: item.location_name || "สถานที่ไม่ระบุ",
-              province: item.province || "",
-              area: item.area_rai || "",
-              date: savedDate, // ✅ เก็บวันจากฐานข้อมูล
-              hour: savedHour, // ✅ เก็บชั่วโมงจากฐานข้อมูล
+              name: item.location_name,
+              province: item.province,
+              area: item.area_rai,
+              date: savedDate,
+              hour: savedHour,
               result: result,
             };
           })
@@ -672,24 +677,29 @@ function Map() {
     simDate = date,
     simHour = hour
   ) => {
-    // 🔹 หา marker ที่ต้องจำลอง
     const marker = markers.find((m) => String(m.id) === String(id));
     if (!marker) {
       toast.error("กรุณาเลือกหมุด");
       return;
     }
 
-    // ✅ ถ้ามีวันที่/เวลาเก็บไว้ในฐานข้อมูล ให้ใช้ค่านั้นแทนเวลาในฟอร์ม
+    // ✅ ถ้ามีข้อมูลบันทึกไว้ในฐานข้อมูลแล้ว (date/hour มาจาก DB)
+    if (marker.date && marker.hour && !saveToDatabase) {
+      toast.info("ข้อมูลนี้ถูกจำลองและบันทึกไว้แล้ว");
+      return;
+    }
+
+    // ✅ ใช้เวลาจำลองจาก DB ถ้ามี (บันทึกแล้ว)
     let usedDate = simDate;
     let usedHour = simHour;
-    if (marker.date && marker.hour) {
+    if (marker.date && marker.hour && saveToDatabase) {
       usedDate = marker.date;
       usedHour = marker.hour;
     }
 
     console.log("⏰ Simulation datetime used:", usedDate, usedHour);
 
-    // ✅ ห้ามจำลองเวลาย้อนหลัง เฉพาะตอนยังไม่มีข้อมูลเก็บไว้ใน DB เท่านั้น
+    // ✅ ป้องกันเวลาย้อนหลัง เฉพาะกรณียังไม่บันทึก
     if (disableSimulateBtn && !(marker.date && marker.hour)) {
       toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
       return;
@@ -706,32 +716,44 @@ function Map() {
       return;
     }
 
-    // ✅ ใช้เวลา "usedDate" แทน date ตอนดึงข้อมูลอากาศ
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${marker.lat}&longitude=${marker.lng}&hourly=wind_speed_10m,wind_direction_10m,boundary_layer_height&timezone=Asia%2FBangkok&start_date=${usedDate}&end_date=${usedDate}&wind_speed_unit=ms`;
-    console.log("Fetching weather data from:", url);
+    console.log("🌤 Fetching weather data:", url);
 
     try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`ไม่สามารถดึงข้อมูลสภาพอากาศ: ${response.statusText}`);
+      let U, b, dir;
+
+      // ✅ ถ้ามีข้อมูลจาก DB แล้ว (บันทึกไว้จริง) ใช้ข้อมูลนั้นเลย
+      if (marker.result && marker.date && marker.hour && saveToDatabase) {
+        U = marker.result.U;
+        b = marker.result.b;
+        dir = marker.result.dir;
+        console.log("✅ ใช้ข้อมูลลมจาก DB:", U, dir, b);
+      } else {
+        // ✅ ถ้ายังไม่บันทึก (หรือเปลี่ยนเวลาใหม่) → ดึงข้อมูลจาก API
+        const response = await fetch(url);
+        if (!response.ok)
+          throw new Error(
+            `ไม่สามารถดึงข้อมูลสภาพอากาศ: ${response.statusText}`
+          );
+        const js = await response.json();
+
+        const targetTime = `${usedDate}T${usedHour
+          .toString()
+          .padStart(2, "0")}:00`;
+        const idx = js.hourly?.time?.findIndex((t) => t.startsWith(targetTime));
+        if (idx === -1) throw new Error("ไม่พบข้อมูลชั่วโมงที่เลือก");
+
+        U = js.hourly.wind_speed_10m?.[idx];
+        b = js.hourly.boundary_layer_height?.[idx];
+        dir = js.hourly.wind_direction_10m?.[idx];
+
+        if ([U, b, dir].some((v) => v === undefined || v === null))
+          throw new Error("ข้อมูลสภาพอากาศไม่ครบถ้วน");
+        if (U === 0 || b === 0)
+          throw new Error("ความเร็วลมหรือ mixing height เป็นศูนย์");
       }
-      const js = await response.json();
 
-      const targetTime = `${usedDate}T${usedHour
-        .toString()
-        .padStart(2, "0")}:00`;
-      const idx = js.hourly?.time?.findIndex((t) => t.startsWith(targetTime));
-      if (idx === -1) throw new Error("ไม่พบข้อมูลชั่วโมงที่เลือก");
-
-      const U = js.hourly.wind_speed_10m?.[idx];
-      const b = js.hourly.boundary_layer_height?.[idx];
-      const dir = js.hourly.wind_direction_10m?.[idx];
-      if ([U, b, dir].some((v) => v === undefined || v === null))
-        throw new Error("ข้อมูลสภาพอากาศไม่ครบถ้วน");
-      if (U === 0 || b === 0)
-        throw new Error("ความเร็วลมหรือ mixing height เป็นศูนย์");
-
-      // Box Model
+      // ✅ คำนวณ Box Model
       const acres = areaRai * 0.39525691699605;
       const P = (4e7 * acres) / (24 * 3600);
       const A = acres * 4046.85642;
@@ -739,31 +761,31 @@ function Map() {
       const C0mg = P / (U * W * b);
       if (isNaN(C0mg) || !isFinite(C0mg))
         throw new Error("การคำนวณ Box Model ไม่ถูกต้อง");
-      const C0ug = C0mg * 1000;
 
+      const C0ug = C0mg * 1000;
       const pm10_min = parseFloat(0.6 * C0ug).toFixed(1);
       const pm10_max = parseFloat(0.75 * C0ug).toFixed(1);
       const pm25_min = parseFloat(0.36 * pm10_min).toFixed(1);
       const pm25_max = parseFloat(0.65 * pm10_max).toFixed(1);
       const level = getPMLevel(parseFloat(pm25_max));
 
-      // Sub-circles
+      // ✅ วงกลมย่อย
       const { subCircles: subCircleRadii, maxRadius } =
         calculateSubCircleRadii(U);
-        const trueWindDir = (dir + 180) % 360; // กลับทิศลมให้ถูก
+      const trueWindDir = (dir + 180) % 360;
       const subCircleCenters = calculateSubCircleCenters(
         marker.lat,
         marker.lng,
         subCircleRadii,
         trueWindDir
       );
+
       const maxDistance = maxRadius - subCircleRadii[0];
       const midpoints = [0.1, 0.3, 0.5, 0.7, 0.9];
       const subCircles = subCircleRadii.map((radius, index) => {
         const distance = maxDistance * midpoints[index];
         const pm25 = calculateDecayPM25(pm25_max, distance, b, v_d);
-        const pm25_num = parseFloat(pm25);
-        const circleLevel = getPMLevel(pm25_num);
+        const circleLevel = getPMLevel(parseFloat(pm25));
         return {
           radius,
           center: subCircleCenters[index],
@@ -793,15 +815,16 @@ function Map() {
         pm25_max,
         subCircles,
         maxCircle,
+        isCalculated: !saveToDatabase, // ✅ บอกว่าใช้จำลองหรือบันทึก
       };
 
-      // อัปเดต marker
+      // ✅ อัปเดต marker
       const newMarker = { ...marker, result: newResult };
       setMarkers((prev) =>
         prev.map((m) => (m.id === marker.id ? newMarker : m))
       );
 
-      // ✅ ใช้เวลา usedDate/usedHour ตอนบันทึก
+      // ✅ ถ้าบันทึกจริง
       if (saveToDatabase) {
         const selectedDateTime = new Date(
           `${usedDate}T${usedHour.toString().padStart(2, "0")}:00:00`
@@ -930,7 +953,8 @@ function Map() {
               </label>
               <input
                 type="date"
-                value={date}
+                lang="th-TH"
+                value={selectedMarker?.date ?? date}
                 min={thailandNow.toISOString().slice(0, 10)}
                 max={maxDateStr}
                 onChange={(e) => setDate(e.target.value)}
@@ -944,7 +968,7 @@ function Map() {
                 ชั่วโมง
               </label>
               <select
-                value={hour}
+                value={selectedMarker?.hour ?? hour}
                 onChange={(e) => setHour(Number(e.target.value))}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
@@ -1208,6 +1232,20 @@ function Map() {
                     {m.province || "ไม่ระบุ"} |{" "}
                     <span className="font-medium">พื้นที่:</span>{" "}
                     {m.area || "-"} ไร่
+                    {m.date && (
+                      <>
+                        {" | "}
+                        <span className="font-medium">วันที่:</span>{" "}
+                        {(() => {
+                          const d = new Date(m.date);
+                          return d.toLocaleDateString("th-TH", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                          });
+                        })()}
+                      </>
+                    )}
                     {m.result && (
                       <>
                         {" | "}
@@ -1280,7 +1318,20 @@ function Map() {
                       <p>
                         พิกัด: {m.lat}, {m.lng}
                       </p>
-                      <p>วันที่: {m.date || date}</p>
+                      <p>
+                        วันที่:{" "}
+                        {(() => {
+                          const d = m.date || date;
+                          if (!d) return "-";
+                          const dateObj = new Date(d);
+                          // แปลงเป็นวันที่ไทยแบบ วัน/เดือน/ปี พ.ศ.
+                          return dateObj.toLocaleDateString("th-TH", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                          });
+                        })()}
+                      </p>
                       <p>
                         เวลา: {(m.hour ?? hour).toString().padStart(2, "0")}.00
                         -{" "}

@@ -571,13 +571,13 @@ function UserMap() {
             const v_d = 0.0024; // ค่า deposition velocity คงที่
 
             // ✅ 2. ใช้ค่าลมจากฐานข้อมูล open_meteo (ไม่ต้องดึงจาก API)
-            const U = item.open_meteo?.avg_wind_speed ?? 1.0;
-            const dir =item.open_meteo?.wind_direction ?? item.wind_direction ?? 90; // ถ้าไม่มีให้ 90°
-            console.log("dir", dir);
-            const b = item.open_meteo?.mixing_height ?? 1000; // ถ้าไม่มีให้ 1000 m
+            const U = item.avg_wind_speed ?? 1.0;
+            const dir = item.wind_direction ?? 90; // ถ้าไม่มีให้ 90°
+            const b = item.mixing_height ?? 1000; // ถ้าไม่มีให้ 1000 m
 
             // ✅ 3. ใช้ค่ารัศมีจากฐานข้อมูล dispersion_area ก่อน ถ้าไม่มีค่อย fallback
-            const dispersionRadius = item.dispersion_area?.dust_radius ?? Math.max(U * 3600, 1000); // ถ้าไม่มี ใช้ค่าความเร็วลมแทน
+            const dispersionRadius =
+              item.dispersion_area?.dust_radius ?? Math.max(U * 3600, 1000); // ถ้าไม่มี ใช้ค่าความเร็วลมแทน
 
             // ✅ 4. สร้างวงกลมย่อย 5 วง
             const subCircleRadius = dispersionRadius / 5;
