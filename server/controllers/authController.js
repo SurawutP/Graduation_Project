@@ -1,12 +1,16 @@
 const officerModel = require("../models/officerModel");
-const { generateToken, generateRefreshToken, verifyRefreshToken } = require("../utils/jwtHelper");
+const {
+  generateToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+} = require("../utils/jwtHelper");
 const { sendSuccess, sendError } = require("../utils/responseHelper");
 
 const register = async (req, res) => {
   try {
-    const { fullname, username, password } = req.body;
+    const { fullname, username, email, password } = req.body;
 
-    if (!fullname || !username || !password) {
+    if (!fullname || !username || !email || !password) {
       return sendError(res, "กรุณากรอกข้อมูลให้ครบถ้วน", 400);
     }
 
@@ -14,19 +18,33 @@ const register = async (req, res) => {
       return sendError(res, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร", 400);
     }
 
+    // ตรวจว่าชื่อผู้ใช้ซ้ำหรือไม่
     const existingOfficer = await officerModel.findByUsername(username);
     if (existingOfficer) {
       return sendError(res, "ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว", 400);
     }
 
-    const result = await officerModel.create({ fullname, username, password });
+    // ตรวจว่าอีเมลซ้ำหรือไม่
+    const existingEmail = await officerModel.findByEmail(email);
+    if (existingEmail) {
+      return sendError(res, "อีเมลนี้มีอยู่ในระบบแล้ว", 400);
+    }
+
+    // บันทึกข้อมูล
+    const result = await officerModel.create({
+      fullname,
+      username,
+      email,
+      password,
+    });
 
     return sendSuccess(
       res,
       {
         id: result.insertId,
         fullname,
-        username
+        username,
+        email,
       },
       "ลงทะเบียนสำเร็จ",
       201
@@ -50,7 +68,10 @@ const login = async (req, res) => {
       return sendError(res, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
     }
 
-    const isPasswordValid = await officerModel.verifyPassword(password, officer.password);
+    const isPasswordValid = await officerModel.verifyPassword(
+      password,
+      officer.password
+    );
     if (!isPasswordValid) {
       return sendError(res, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", 401);
     }
@@ -58,7 +79,7 @@ const login = async (req, res) => {
     const tokenPayload = {
       id: officer.id,
       username: officer.username,
-      fullname: officer.fullname
+      fullname: officer.fullname,
     };
 
     const token = generateToken(tokenPayload);
@@ -72,8 +93,8 @@ const login = async (req, res) => {
         officer: {
           id: officer.id,
           fullname: officer.fullname,
-          username: officer.username
-        }
+          username: officer.username,
+        },
       },
       "เข้าสู่ระบบสำเร็จ"
     );
@@ -117,7 +138,10 @@ const changePassword = async (req, res) => {
     }
 
     const fullOfficer = await officerModel.findByUsername(officer.username);
-    const isPasswordValid = await officerModel.verifyPassword(oldPassword, fullOfficer.password);
+    const isPasswordValid = await officerModel.verifyPassword(
+      oldPassword,
+      fullOfficer.password
+    );
     if (!isPasswordValid) {
       return sendError(res, "รหัสผ่านเก่าไม่ถูกต้อง", 401);
     }
@@ -125,7 +149,7 @@ const changePassword = async (req, res) => {
     await officerModel.updateById(userId, {
       fullname: officer.fullname,
       username: officer.username,
-      password: newPassword
+      password: newPassword,
     });
 
     return sendSuccess(res, null, "เปลี่ยนรหัสผ่านสำเร็จ");
@@ -154,7 +178,7 @@ const refreshToken = async (req, res) => {
       const tokenPayload = {
         id: officer.id,
         username: officer.username,
-        fullname: officer.fullname
+        fullname: officer.fullname,
       };
 
       const newToken = generateToken(tokenPayload);
@@ -164,7 +188,7 @@ const refreshToken = async (req, res) => {
         res,
         {
           token: newToken,
-          refreshToken: newRefreshToken
+          refreshToken: newRefreshToken,
         },
         "รีเฟรช token สำเร็จ"
       );
@@ -183,5 +207,5 @@ module.exports = {
   login,
   getProfile,
   changePassword,
-  refreshToken
+  refreshToken,
 };

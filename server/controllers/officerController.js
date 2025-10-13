@@ -1,6 +1,7 @@
 const officerModel = require("../models/officerModel");
 const { sendSuccess, sendError } = require("../utils/responseHelper");
 
+// ✅ ดึงเจ้าหน้าที่ทั้งหมด
 const getAllOfficers = async (req, res) => {
   try {
     const officers = await officerModel.findAll();
@@ -11,15 +12,16 @@ const getAllOfficers = async (req, res) => {
   }
 };
 
+// ✅ ดึงเจ้าหน้าที่ตาม ID
 const getOfficerById = async (req, res) => {
   try {
     const { id } = req.params;
     const officer = await officerModel.findById(id);
-    
+
     if (!officer) {
       return sendError(res, "ไม่พบข้อมูลเจ้าหน้าที่", 404);
     }
-    
+
     return sendSuccess(res, officer, "ดึงข้อมูลเจ้าหน้าที่สำเร็จ");
   } catch (error) {
     console.error("Get officer by id error:", error);
@@ -27,11 +29,12 @@ const getOfficerById = async (req, res) => {
   }
 };
 
+// ✅ เพิ่มเจ้าหน้าที่ใหม่
 const createOfficer = async (req, res) => {
   try {
-    const { fullname, username, password } = req.body;
+    const { fullname, username, email, password } = req.body;
 
-    if (!fullname || !username || !password) {
+    if (!fullname || !username || !email || !password) {
       return sendError(res, "กรุณากรอกข้อมูลให้ครบถ้วน", 400);
     }
 
@@ -39,19 +42,32 @@ const createOfficer = async (req, res) => {
       return sendError(res, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร", 400);
     }
 
+    // ตรวจว่ามี username ซ้ำไหม
     const existingOfficer = await officerModel.findByUsername(username);
     if (existingOfficer) {
       return sendError(res, "ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว", 400);
     }
 
-    const result = await officerModel.create({ fullname, username, password });
-    
+    // ตรวจว่า email ซ้ำไหม
+    const existingEmail = await officerModel.findByEmail(email);
+    if (existingEmail) {
+      return sendError(res, "อีเมลนี้มีอยู่ในระบบแล้ว", 400);
+    }
+
+    const result = await officerModel.create({
+      fullname,
+      username,
+      email,
+      password,
+    });
+
     return sendSuccess(
       res,
       {
         id: result.insertId,
         fullname,
-        username
+        username,
+        email,
       },
       "สร้างเจ้าหน้าที่สำเร็จ",
       201
@@ -62,13 +78,14 @@ const createOfficer = async (req, res) => {
   }
 };
 
+// ✅ อัปเดตข้อมูลเจ้าหน้าที่
 const updateOfficer = async (req, res) => {
   try {
     const { id } = req.params;
-    const { fullname, username, password } = req.body;
+    const { fullname, username, email, password } = req.body;
 
-    if (!fullname || !username) {
-      return sendError(res, "กรุณากรอก fullname และ username", 400);
+    if (!fullname || !username || !email) {
+      return sendError(res, "กรุณากรอก fullname, username และ email", 400);
     }
 
     const officer = await officerModel.findById(id);
@@ -76,6 +93,7 @@ const updateOfficer = async (req, res) => {
       return sendError(res, "ไม่พบข้อมูลเจ้าหน้าที่", 404);
     }
 
+    // ตรวจ username ซ้ำ (ยกเว้นของตัวเอง)
     if (username !== officer.username) {
       const existingOfficer = await officerModel.findByUsername(username);
       if (existingOfficer) {
@@ -83,12 +101,20 @@ const updateOfficer = async (req, res) => {
       }
     }
 
+    // ตรวจ email ซ้ำ (ยกเว้นของตัวเอง)
+    if (email !== officer.email) {
+      const existingEmail = await officerModel.findByEmail(email);
+      if (existingEmail) {
+        return sendError(res, "อีเมลนี้มีอยู่ในระบบแล้ว", 400);
+      }
+    }
+
     if (password && password.length < 6) {
       return sendError(res, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร", 400);
     }
 
-    await officerModel.updateById(id, { fullname, username, password });
-    
+    await officerModel.updateById(id, { fullname, username, email, password });
+
     return sendSuccess(res, null, "แก้ไขข้อมูลเจ้าหน้าที่สำเร็จ");
   } catch (error) {
     console.error("Update officer error:", error);
@@ -96,21 +122,23 @@ const updateOfficer = async (req, res) => {
   }
 };
 
+// ✅ ลบเจ้าหน้าที่
 const deleteOfficer = async (req, res) => {
   try {
     const { id } = req.params;
-    
+
     const officer = await officerModel.findById(id);
     if (!officer) {
       return sendError(res, "ไม่พบข้อมูลเจ้าหน้าที่", 404);
     }
 
-    if (req.user.id === parseInt(id)) {
+    // ป้องกันไม่ให้ลบบัญชีตัวเอง
+    if (req.user && req.user.id === parseInt(id)) {
       return sendError(res, "ไม่สามารถลบบัญชีของตัวเองได้", 400);
     }
 
     await officerModel.deleteById(id);
-    
+
     return sendSuccess(res, null, "ลบเจ้าหน้าที่สำเร็จ");
   } catch (error) {
     console.error("Delete officer error:", error);
@@ -123,5 +151,5 @@ module.exports = {
   getOfficerById,
   createOfficer,
   updateOfficer,
-  deleteOfficer
+  deleteOfficer,
 };

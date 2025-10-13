@@ -13,6 +13,7 @@ const Login = ({ onLogin }) => {
   const [loading, setLoading] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [registerData, setRegisterData] = useState({
+    fullname: "",
     username: "",
     password: "",
     email: "",
@@ -47,9 +48,10 @@ const Login = ({ onLogin }) => {
 
   const handleRegister = async () => {
     if (
+      !registerData.fullname ||
       !registerData.username ||
-      !registerData.password ||
-      !registerData.email
+      !registerData.email ||
+      !registerData.password
     ) {
       setRegisterError("กรุณากรอกข้อมูลให้ครบทุกช่อง");
       return;
@@ -60,19 +62,20 @@ const Login = ({ onLogin }) => {
 
     try {
       const response = await authService.register({
+        fullname: registerData.fullname,
         username: registerData.username,
-        password: registerData.password,
         email: registerData.email,
-        created_at: new Date().toISOString(),
+        password: registerData.password,
       });
-      console.log(response);
 
-      toast.success("สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ");
+      toast.success(response?.message || "สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ");
       setIsRegistering(false);
-      setRegisterData({ username: "", password: "", email: "" });
+      setRegisterData({ fullname: "", username: "", email: "", password: "" });
     } catch (error) {
       console.error("Registration error:", error);
-      setRegisterError(error.message || "การสมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่");
+      setRegisterError(
+        error.response?.data?.message || "การสมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่"
+      );
       toast.error("การสมัครสมาชิกไม่สำเร็จ");
     } finally {
       setRegisterLoading(false);
@@ -210,6 +213,27 @@ const Login = ({ onLogin }) => {
               <div className="space-y-5 mb-6">
                 <div className="relative">
                   <input
+                    id="reg-fullname"
+                    type="text"
+                    placeholder=" "
+                    value={registerData.fullname}
+                    onChange={(e) =>
+                      setRegisterData({
+                        ...registerData,
+                        fullname: e.target.value,
+                      })
+                    }
+                    className="peer w-full px-4 py-3.5 bg-slate-50/50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 placeholder-transparent"
+                  />
+                  <label
+                    htmlFor="reg-fullname"
+                    className="absolute left-4 -top-2.5 bg-white px-2 text-sm text-slate-600 transition-all peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-slate-400 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600"
+                  >
+                    ชื่อ-นามสกุล
+                  </label>
+                </div>
+                <div className="relative">
+                  <input
                     id="reg-username"
                     type="text"
                     placeholder=" "
@@ -226,7 +250,7 @@ const Login = ({ onLogin }) => {
                     htmlFor="reg-username"
                     className="absolute left-4 -top-2.5 bg-white px-2 text-sm text-slate-600 transition-all peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-slate-400 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600"
                   >
-                    ชื่อผู้ใช้
+                    Username
                   </label>
                 </div>
 
