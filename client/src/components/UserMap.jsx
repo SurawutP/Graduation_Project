@@ -208,60 +208,6 @@ function MapClickHandler({ setSelectedMarkerId }) {
   });
   return null;
 }
-
-// Reverse geocode province from lat/lng
-// async function getProvinceFromLatLng(lat, lng) {
-//   try {
-//     const res = await axios.get("https://nominatim.openstreetmap.org/reverse", {
-//       params: { format: "json", lat, lon: lng, zoom: 10, addressdetails: 1 },
-//       headers: {
-//         "User-Agent": "PM25-Sim/1.0 (contact@example.com)",
-//         "Accept-Language": "th,en;q=0.8",
-//       },
-//     });
-//     const js = res.data;
-//     const possibleProvinces = [
-//       js?.address?.state,
-//       js?.address?.province,
-//       js?.address?.county,
-//       js?.address?.region,
-//       js?.address?.administrative_area_level_1,
-//     ].filter(Boolean);
-//     return possibleProvinces[0] || "";
-//   } catch (err) {
-//     console.error("Error fetching province:", err);
-//     return "";
-//   }
-// }
-
-// Function to find matching province name from TH_PROVINCES
-// function findMatchingProvince(provinceFromApi) {
-//   if (!provinceFromApi) return "";
-
-//   if (TH_PROVINCES.includes(provinceFromApi)) {
-//     return provinceFromApi;
-//   }
-
-//   const matches = TH_PROVINCES.filter((province) => {
-//     const cleanApi = provinceFromApi
-//       .replace(/จังหวัด|changwat|province|จ\./gi, "")
-//       .trim();
-//     const cleanProvince = province
-//       .replace(/จังหวัด|changwat|province|จ\./gi, "")
-//       .trim();
-
-//     const isMatch =
-//       cleanProvince.includes(cleanApi) ||
-//       cleanApi.includes(cleanProvince) ||
-//       cleanProvince.toLowerCase().includes(cleanApi.toLowerCase()) ||
-//       cleanApi.toLowerCase().includes(cleanProvince.toLowerCase());
-
-//     return isMatch;
-//   });
-
-//   return matches.length > 0 ? matches[0] : "";
-// }
-
 // Fly map to province location
 async function flyToProvince(provinceName, mapRef) {
   try {
@@ -553,7 +499,7 @@ function UserMap() {
   const [weatherData, setWeatherData] = useState(null);
   const [currentLatLng, setCurrentLatLng] = useState(DEFAULT_CENTER);
   const mapRef = useRef();
-
+  console.log(weatherData);
   // Load markers from database
   useEffect(() => {
     fetch("http://localhost:3001/api/pm25")
@@ -798,7 +744,7 @@ function UserMap() {
     } else {
       setSelectedMarkerId(id);
 
-      // ✅ ถ้ามีผลจากฐานข้อมูลแล้ว ไม่ต้องจำลองใหม่
+      // ถ้ามีผลจากฐานข้อมูลแล้ว ไม่ต้องจำลองใหม่
       if (selectedMarker.result && selectedMarker.result.isCalculated) {
         console.log("ใช้ค่าจากฐานข้อมูล:", id);
         if (mapRef.current) {
@@ -809,7 +755,7 @@ function UserMap() {
         return; // ออกจากฟังก์ชันทันที
       }
 
-      // ❌ ถ้าไม่มีข้อมูลในฐาน ให้จำลองใหม่
+      //  ถ้าไม่มีข้อมูลในฐาน ให้จำลองใหม่
       const newResult = await simulateDispersion(selectedMarker);
       if (newResult) {
         setMarkers((prev) =>
@@ -834,103 +780,115 @@ function UserMap() {
       <div className="bg-white shadow-lg border-b border-slate-200 px-6 py-4">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Air Quality</h1>
-            <p className="text-xs text-slate-600">PM2.5 Monitoring Dashboard</p>
+            <h1 className="text-xl font-bold text-slate-900">
+              Air Quality Dashboard
+            </h1>
+            <p className="text-xs text-slate-500">
+              ระบบติดตามคุณภาพอากาศ PM2.5
+            </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedProvince}
-                onChange={handleProvinceChange}
-                className="px-3 py-2 bg-white border-2 border-slate-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-all hover:border-slate-300"
-              >
-                <option value="">ทุกจังหวัด</option>
-                {TH_PROVINCES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
+          <div className="flex items-center gap-2">
+            <select
+              value={selectedProvince}
+              onChange={handleProvinceChange}
+              className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all"
+            >
+              <option value="">ทุกจังหวัด</option>
+              {TH_PROVINCES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
 
-              {selectedProvince && (
-                <div className="px-3 py-2 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
-                  <p className="text-xs text-slate-700">
-                    <span className="font-bold text-blue-700">
-                      {provinceCount}
-                    </span>{" "}
-                    จุดใน {selectedProvince}
-                  </p>
-                </div>
-              )}
-            </div>
+            {selectedProvince && (
+              <div className="px-3 py-1.5 bg-blue-50 rounded-lg border border-blue-200">
+                <p className="text-xs text-slate-700">
+                  <span className="font-semibold text-blue-600">
+                    {provinceCount}
+                  </span>{" "}
+                  จุด
+                </p>
+              </div>
+            )}
 
-            <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 rounded-lg border-2 border-slate-200">
+            <label className="flex items-center gap-2 px-3 py-1.5 bg-white rounded-lg border border-slate-300 cursor-pointer hover:bg-slate-50 transition-colors">
               <input
                 type="checkbox"
                 checked={showAll}
                 onChange={toggleShowAll}
-                className="w-4 h-4 rounded border-2 border-slate-300 text-blue-600 focus:ring-2 focus:ring-blue-500/20"
+                className="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-1 focus:ring-blue-400"
               />
-              <span className="text-xs font-medium text-slate-700">
-                แสดงทั้งหมด
-              </span>
-            </div>
+              <span className="text-xs text-slate-700">แสดงทั้งหมด</span>
+            </label>
 
             <button
               onClick={getCurrentLocation}
-              className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:shadow-lg hover:shadow-blue-500/30 hover:scale-[1.02] transition-all"
+              className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors flex items-center gap-1.5"
             >
-              📍 ตำแหน่งปัจจุบัน
+              📍 ตำแหน่งของฉัน
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-3">
-          <div className="bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-lg p-3 border border-blue-200/50 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-2">
-              <div className="text-xl">📊</div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {/* Total Stations */}
+          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all">
+            <div className="flex items-center gap-3">
+              <div className="bg-blue-100 rounded-md p-1.5">
+                <div className="text-lg">📍</div>
+              </div>
               <div>
-                <div className="text-xl font-bold text-slate-900">
+                <div className="text-2xl font-bold text-slate-900">
                   {totalStations}
                 </div>
-                <div className="text-xs text-slate-600">สถานีทั้งหมด</div>
+                <div className="text-xs text-slate-500">สถานีทั้งหมด</div>
               </div>
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-orange-50 to-orange-100/50 rounded-lg p-3 border border-orange-200/50 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-2">
-              <div className="text-xl">⚠️</div>
+          {/* Unhealthy Count */}
+          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-orange-300 hover:shadow-sm transition-all">
+            <div className="flex items-center gap-3">
+              <div className="bg-orange-100 rounded-md p-1.5">
+                <div className="text-lg">⚠️</div>
+              </div>
               <div>
-                <div className="text-xl font-bold text-slate-900">
+                <div className="text-2xl font-bold text-slate-900">
                   {unhealthyCount}
                 </div>
-                <div className="text-xs text-slate-600">เกินมาตรฐาน</div>
+                <div className="text-xs text-slate-500">เกินมาตรฐาน</div>
               </div>
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-green-50 to-green-100/50 rounded-lg p-3 border border-green-200/50 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-2">
-              <div className="text-xl">📈</div>
+          {/* Average PM2.5 */}
+          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-green-300 hover:shadow-sm transition-all">
+            <div className="flex items-center gap-3">
+              <div className="bg-green-100 rounded-md p-1.5">
+                <div className="text-lg">📊</div>
+              </div>
               <div>
-                <div className="text-xl font-bold text-slate-900">
+                <div className="text-2xl font-bold text-slate-900">
                   {avgPM25}
                 </div>
-                <div className="text-xs text-slate-600">ค่าเฉลี่ย PM2.5</div>
+                <div className="text-xs text-slate-500">ค่าเฉลี่ย PM2.5</div>
               </div>
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-red-50 to-red-100/50 rounded-lg p-3 border border-red-200/50 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-2">
-              <div className="text-xl">🔴</div>
+          {/* Highest PM2.5 */}
+          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-red-300 hover:shadow-sm transition-all">
+            <div className="flex items-center gap-3">
+              <div className="bg-red-100 rounded-md p-1.5">
+                <div className="text-lg">🔺</div>
+              </div>
               <div>
-                <div className="text-xl font-bold text-slate-900">
+                <div className="text-2xl font-bold text-slate-900">
                   {highestPM25}
                 </div>
-                <div className="text-xs text-slate-600">สูงสุด PM2.5</div>
+                <div className="text-xs text-slate-500">สูงสุด PM2.5</div>
               </div>
             </div>
           </div>

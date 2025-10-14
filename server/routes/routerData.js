@@ -82,17 +82,103 @@ router.post("/save-data", async (req, res) => {
 
 router.put("/update-area/:id", async (req, res) => {
   const id = req.params.id;
-  const { lat, lng, location_name, area_rai } = req.body;
+  const {
+    lat,
+    lng,
+    location_name,
+    area_rai,
+    province,
+    measure_time,
+    pm25_min,
+    pm25_max,
+    avg_wind_speed,
+    wind_direction,
+    mixing_height,
+  } = req.body;
+
+  let connection;
 
   try {
-    const [result] = await db.query(
-      "UPDATE area SET lat = ?, lng = ?, location_name = ?, area_rai = ?, updated_at = NOW() WHERE id = ?",
-      [lat, lng, location_name, area_rai, id]
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    console.log("📩 update-area payload:", req.body);
+
+    // ✅ อัปเดตตาราง area
+    const [areaResult] = await connection.query(
+      `UPDATE area 
+       SET lat = ?, 
+           lng = ?, 
+           location_name = ?, 
+           area_rai = ?, 
+           province = ?, 
+           measure_time = ?, 
+           updated_at = NOW() 
+       WHERE id = ?`,
+      [lat, lng, location_name, area_rai, province, measure_time, id]
     );
-    res.send({ message: "Area updated", affectedRows: result.affectedRows });
+
+    // ✅ ดึง box_model_id และ open_meteo_id
+    const [linkedData] = await connection.query(
+      `SELECT b.id AS box_model_id, o.id AS open_meteo_id 
+       FROM box_model b 
+       LEFT JOIN open_meteo o ON b.open_meteo_id = o.id 
+       WHERE b.area_id = ? 
+       ORDER BY b.id DESC LIMIT 1`,
+      [id]
+    );
+
+    if (linkedData.length > 0) {
+      const { box_model_id, open_meteo_id } = linkedData[0];
+
+      // ✅ อัปเดต box_model
+      await connection.query(
+        `UPDATE box_model 
+         SET pm25_min = ?, 
+             pm25_max = ? 
+         WHERE id = ?`,
+        [pm25_min, pm25_max, box_model_id]
+      );
+
+      // ✅ อัปเดต open_meteo
+      await connection.query(
+        `UPDATE open_meteo 
+         SET avg_wind_speed = ?, 
+             wind_direction = ?, 
+             mixing_height = ?, 
+             record_datetime = ? 
+         WHERE id = ?`,
+        [
+          avg_wind_speed,
+          wind_direction,
+          mixing_height,
+          measure_time,
+          open_meteo_id,
+        ]
+      );
+    } else {
+      console.log(
+        "⚠️ ไม่มีข้อมูลเชื่อมกับ box_model หรือ open_meteo สำหรับ area_id =",
+        id
+      );
+    }
+
+    await connection.commit();
+
+    res.send({
+      message: "อัปเดตข้อมูลพื้นที่และผลจำลองสำเร็จ ✅",
+      areaUpdated: areaResult.affectedRows,
+    });
   } catch (err) {
-    console.log(err);
-    res.status(500).send("Error updating area");
+    if (connection) await connection.rollback();
+    console.error(
+      "❌ Error updating area:",
+      err.sqlMessage || err.message,
+      err
+    );
+    res.status(500).send("Error updating area and related data");
+  } finally {
+    if (connection) connection.release();
   }
 });
 

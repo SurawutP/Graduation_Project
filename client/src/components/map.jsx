@@ -683,23 +683,42 @@ function Map() {
       return;
     }
 
-    // ✅ ถ้ามีข้อมูลบันทึกไว้ในฐานข้อมูลแล้ว (date/hour มาจาก DB)
-    if (marker.date && marker.hour && !saveToDatabase) {
-      toast.info("ข้อมูลนี้ถูกจำลองและบันทึกไว้แล้ว");
+    const isTempMarker = String(marker.id).startsWith("temp-");
+
+    // ✅ ตรวจการเปลี่ยนแปลงจากค่าจำลองจริง (ไม่อิง selectedMarker)
+    const isDateChanged = marker.date !== simDate;
+    const isHourChanged = Number(marker.hour) !== Number(simHour);
+
+    // หมายเหตุ: ถ้าอยากให้ตรวจพื้นที่ด้วย ต้องเพิ่ม field prevArea ใน updateMarker
+    const isAreaChanged = false;
+
+    // ✅ เงื่อนไข: หมุดจาก DB และไม่มีการเปลี่ยน → ไม่ต้องจำลองใหม่
+    if (
+      !isTempMarker &&
+      !isDateChanged &&
+      !isHourChanged &&
+      !isAreaChanged &&
+      !saveToDatabase
+    ) {
+      console.log("⏸ ไม่มีการเปลี่ยนแปลง → ใช้ข้อมูลจากฐานข้อมูลเดิม");
+      toast.info("ข้อมูลนี้ถูกจำลองและบันทึกไว้แล้ว ❌");
       return;
     }
 
-    // ✅ ใช้เวลาจำลองจาก DB ถ้ามี (บันทึกแล้ว)
+    console.log("🌀 เริ่มจำลอง:", {
+      id,
+      isTempMarker,
+      isDateChanged,
+      isHourChanged,
+      isAreaChanged,
+      saveToDatabase,
+    });
+
+    // ✅ ใช้เวลาจำลองที่เลือก
     let usedDate = simDate;
     let usedHour = simHour;
-    if (marker.date && marker.hour && saveToDatabase) {
-      usedDate = marker.date;
-      usedHour = marker.hour;
-    }
 
-    console.log("⏰ Simulation datetime used:", usedDate, usedHour);
-
-    // ✅ ป้องกันเวลาย้อนหลัง เฉพาะกรณียังไม่บันทึก
+    // ✅ ป้องกันเวลาย้อนหลัง
     if (disableSimulateBtn && !(marker.date && marker.hour)) {
       toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
       return;
@@ -716,20 +735,26 @@ function Map() {
       return;
     }
 
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${marker.lat}&longitude=${marker.lng}&hourly=wind_speed_10m,wind_direction_10m,boundary_layer_height&timezone=Asia%2FBangkok&start_date=${usedDate}&end_date=${usedDate}&wind_speed_unit=ms`;
-    console.log("🌤 Fetching weather data:", url);
-
     try {
       let U, b, dir;
 
-      // ✅ ถ้ามีข้อมูลจาก DB แล้ว (บันทึกไว้จริง) ใช้ข้อมูลนั้นเลย
-      if (marker.result && marker.date && marker.hour && saveToDatabase) {
+      // ✅ กรณีหมุดจากฐานข้อมูล และยังไม่มีการเปลี่ยนเวลา/พื้นที่ → ใช้ค่าที่บันทึกไว้
+      if (
+        !isTempMarker &&
+        marker.result &&
+        !isDateChanged &&
+        !isHourChanged &&
+        !isAreaChanged
+      ) {
         U = marker.result.U;
         b = marker.result.b;
         dir = marker.result.dir;
-        console.log("✅ ใช้ข้อมูลลมจาก DB:", U, dir, b);
+        console.log("✅ ใช้ข้อมูลลมจากฐานข้อมูล:", { U, b, dir });
       } else {
-        // ✅ ถ้ายังไม่บันทึก (หรือเปลี่ยนเวลาใหม่) → ดึงข้อมูลจาก API
+        // ✅ หมุดใหม่ หรือมีการเปลี่ยน → ดึงข้อมูลสภาพอากาศใหม่
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${marker.lat}&longitude=${marker.lng}&hourly=wind_speed_10m,wind_direction_10m,boundary_layer_height&timezone=Asia%2FBangkok&start_date=${usedDate}&end_date=${usedDate}&wind_speed_unit=ms`;
+        console.log("🌤 ดึงข้อมูลสภาพอากาศจาก:", url);
+
         const response = await fetch(url);
         if (!response.ok)
           throw new Error(
@@ -751,6 +776,8 @@ function Map() {
           throw new Error("ข้อมูลสภาพอากาศไม่ครบถ้วน");
         if (U === 0 || b === 0)
           throw new Error("ความเร็วลมหรือ mixing height เป็นศูนย์");
+
+        console.log("🌬 ข้อมูลลมใหม่:", { U, b, dir });
       }
 
       // ✅ คำนวณ Box Model
@@ -769,7 +796,7 @@ function Map() {
       const pm25_max = parseFloat(0.65 * pm10_max).toFixed(1);
       const level = getPMLevel(parseFloat(pm25_max));
 
-      // ✅ วงกลมย่อย
+      // ✅ คำนวณวงกลมผลกระทบ
       const { subCircles: subCircleRadii, maxRadius } =
         calculateSubCircleRadii(U);
       const trueWindDir = (dir + 180) % 360;
@@ -815,63 +842,91 @@ function Map() {
         pm25_max,
         subCircles,
         maxCircle,
-        isCalculated: !saveToDatabase, // ✅ บอกว่าใช้จำลองหรือบันทึก
+        isCalculated: !saveToDatabase,
       };
 
-      // ✅ อัปเดต marker
+      // ✅ อัปเดตผลการจำลองใน state
       const newMarker = { ...marker, result: newResult };
       setMarkers((prev) =>
         prev.map((m) => (m.id === marker.id ? newMarker : m))
       );
 
-      // ✅ ถ้าบันทึกจริง
+      // ✅ ถ้าผู้ใช้เลือก "บันทึก"
       if (saveToDatabase) {
         const selectedDateTime = new Date(
           `${usedDate}T${usedHour.toString().padStart(2, "0")}:00:00`
         );
 
-        await axios.post("http://localhost:3001/api/save-data", {
-          area: {
-            lat: marker.lat,
-            lng: marker.lng,
-            location_name: marker.name,
-            area_rai: areaRai,
-            province: selectedProvince || marker.province,
-            measure_time: `${usedDate} ${usedHour
-              .toString()
-              .padStart(2, "0")}:00:00`,
-            created_at: selectedDateTime
-              .toISOString()
-              .slice(0, 19)
-              .replace("T", " "),
-          },
-          box_model: {
-            officer_id: 1,
-            pm10_min: newResult.pm10_min,
-            pm10_max: newResult.pm10_max,
-            pm25_min: newResult.pm25_min,
-            pm25_max: newResult.pm25_max,
-            created_at: selectedDateTime
-              .toISOString()
-              .slice(0, 19)
-              .replace("T", " "),
-          },
-          open_meteo: {
-            officer_id: 1,
-            record_datetime: `${usedDate} ${usedHour
-              .toString()
-              .padStart(2, "0")}:00:00`,
-            avg_wind_speed: newResult.U,
-            wind_direction: newResult.dir,
-            mixing_height: newResult.b,
-            created_at: selectedDateTime
-              .toISOString()
-              .slice(0, 19)
-              .replace("T", " "),
-          },
-        });
+        if (!isTempMarker) {
+          // ✅ ส่งข้อมูลครบทั้ง area + box_model + open_meteo
+          await axios.put(
+            `http://localhost:3001/api/update-area/${marker.id}`,
+            {
+              lat: marker.lat,
+              lng: marker.lng,
+              location_name: marker.name,
+              area_rai: areaRai,
+              province: selectedProvince || marker.province,
+              measure_time: `${usedDate} ${String(usedHour).padStart(
+                2,
+                "0"
+              )}:00:00`,
 
-        toast.success("บันทึกข้อมูลสำเร็จ");
+              // ✅ เพิ่มค่าผลจำลอง
+              pm25_min: newResult.pm25_min,
+              pm25_max: newResult.pm25_max,
+              avg_wind_speed: newResult.U,
+              wind_direction: newResult.dir,
+              mixing_height: newResult.b,
+            }
+          );
+          toast.success("อัปเดตข้อมูลสำเร็จ ✅");
+        } else {
+          await axios.post("http://localhost:3001/api/save-data", {
+            area: {
+              lat: marker.lat,
+              lng: marker.lng,
+              location_name: marker.name,
+              area_rai: areaRai,
+              province: selectedProvince || marker.province,
+              measure_time: `${usedDate} ${String(usedHour).padStart(
+                2,
+                "0"
+              )}:00:00`,
+              created_at: selectedDateTime
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " "),
+            },
+            box_model: {
+              officer_id: 1,
+              pm10_min: newResult.pm10_min,
+              pm10_max: newResult.pm10_max,
+              pm25_min: newResult.pm25_min,
+              pm25_max: newResult.pm25_max,
+              created_at: selectedDateTime
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " "),
+            },
+            open_meteo: {
+              officer_id: 1,
+              record_datetime: `${usedDate} ${String(usedHour).padStart(
+                2,
+                "0"
+              )}:00:00`,
+              avg_wind_speed: newResult.U,
+              wind_direction: newResult.dir,
+              mixing_height: newResult.b,
+              created_at: selectedDateTime
+                .toISOString()
+                .slice(0, 19)
+                .replace("T", " "),
+            },
+          });
+          toast.success("บันทึกข้อมูลใหม่สำเร็จ ✅");
+        }
+
         setShowPopup(false);
         setPopupMarkerId(null);
       }
@@ -882,15 +937,33 @@ function Map() {
   };
 
   const clearAll = () => {
-    setMarkers([]);
-    setSelectedId(null);
-    setPopupMarkerId(null);
-    setShowPopup(false);
+    // 🧹 เคลียร์ช่องกรอกทั้งหมด
     setSelectedProvince("");
     setInputLat("");
     setInputLng("");
-    if (mapRef.current)
+    setIsLatError(false);
+    setIsLngError(false);
+    setIsAreaError(false);
+
+    // ✅ รีเซ็ตวันที่และชั่วโมงเป็นเวลาปัจจุบัน
+    const now = new Date();
+    const thailandTime = new Date(
+      now.toLocaleString("en-US", { timeZone: "Asia/Bangkok" })
+    );
+    setDate(thailandTime.toISOString().slice(0, 10));
+    setHour(thailandTime.getHours());
+
+    // ✅ ยกเลิกการเลือกหมุด (แต่ไม่ยุ่งกับหมุดในแผนที่)
+    setSelectedId(null);
+    setPopupMarkerId(null);
+    setShowPopup(false);
+
+    // ✅ เลื่อนแผนที่กลับไปที่จุดเริ่มต้น
+    if (mapRef.current) {
       mapRef.current.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 1 });
+    }
+
+    toast.info("ล้างข้อมูลช่องกรอกและยกเลิกการเลือกหมุดเรียบร้อย 🧼");
   };
 
   const togglePopup = async (id) => {
@@ -968,10 +1041,15 @@ function Map() {
                 ชั่วโมง
               </label>
               <select
-                value={selectedMarker?.hour ?? hour}
+                value={selectedMarker?.hour ?? hour ?? ""}
                 onChange={(e) => setHour(Number(e.target.value))}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
+                {/* ✅ ค่า default แสดงข้อความเลือกก่อน */}
+                <option value="" disabled>
+                  เลือกชั่วโมง…
+                </option>
+
                 {Array.from({ length: 24 }, (_, i) => {
                   const isPastHour =
                     isBeforeToday || (isToday && i < currentHour);
