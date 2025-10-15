@@ -480,17 +480,18 @@ function Map() {
   const thailandNow = new Date(
     now.toLocaleString("en-US", { timeZone: "Asia/Bangkok" })
   );
-  const selectedDate = new Date(`${date}T00:00:00`);
-  const isToday = thailandNow.toDateString() === selectedDate.toDateString();
-  const isBeforeToday =
-    selectedDate <
-    new Date(
-      thailandNow.getFullYear(),
-      thailandNow.getMonth(),
-      thailandNow.getDate()
-    );
-  const currentHour = Math.floor(thailandNow.getHours());
-  const disableSimulateBtn = isBeforeToday || (isToday && hour < currentHour);
+  // const selectedDate = new Date(`${date}T00:00:00`);
+  // const isToday = thailandNow.toDateString() === selectedDate.toDateString();
+  // const isBeforeToday =
+  //   selectedDate <
+  //   new Date(
+  //     thailandNow.getFullYear(),
+  //     thailandNow.getMonth(),
+  //     thailandNow.getDate()
+  //   );
+  // const currentHour = Math.floor(thailandNow.getHours());
+  const disableSimulateBtn = false;
+  // isBeforeToday || (isToday && hour < currentHour);
 
   const maxDate = new Date(thailandNow);
   maxDate.setDate(thailandNow.getDate() + 7);
@@ -1050,14 +1051,12 @@ function Map() {
                   เลือกชั่วโมง…
                 </option>
 
-                {Array.from({ length: 24 }, (_, i) => {
-                  return (
-                    <option key={i} value={i}>
-                      {i.toString().padStart(2, "0")}.00 -{" "}
-                      {((i + 1) % 24).toString().padStart(2, "0")}.00
-                    </option>
-                  );
-                })}
+                {Array.from({ length: 24 }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i.toString().padStart(2, "0")}.00 -{" "}
+                    {((i + 1) % 24).toString().padStart(2, "0")}.00
+                  </option>
+                ))}
               </select>
             </div>
 
