@@ -536,12 +536,21 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
 
   const isDateClickable = (day) => {
     if (!day) return false;
+
     const dateObj = new Date(
       currentMonth.getFullYear(),
       currentMonth.getMonth(),
       day
     );
-    return dateObj >= thailandToday && dateObj <= maxDate;
+
+    // ✅ ตัดเวลาออกจาก thailandToday เพื่อเปรียบเทียบเฉพาะวัน
+    const todayMidnight = new Date(
+      thailandToday.getFullYear(),
+      thailandToday.getMonth(),
+      thailandToday.getDate()
+    );
+
+    return dateObj >= todayMidnight && dateObj <= maxDate;
   };
 
   const hasData = (day) => {

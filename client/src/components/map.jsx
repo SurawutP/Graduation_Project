@@ -480,16 +480,16 @@ function Map() {
   const thailandNow = new Date(
     now.toLocaleString("en-US", { timeZone: "Asia/Bangkok" })
   );
-  // const selectedDate = new Date(`${date}T00:00:00`);
-  // const isToday = thailandNow.toDateString() === selectedDate.toDateString();
-  // const isBeforeToday =
-  //   selectedDate <
-  //   new Date(
-  //     thailandNow.getFullYear(),
-  //     thailandNow.getMonth(),
-  //     thailandNow.getDate()
-  //   );
-  // const currentHour = Math.floor(thailandNow.getHours());
+  const selectedDate = new Date(`${date}T00:00:00`);
+  const isToday = thailandNow.toDateString() === selectedDate.toDateString();
+  const isBeforeToday =
+    selectedDate <
+    new Date(
+      thailandNow.getFullYear(),
+      thailandNow.getMonth(),
+      thailandNow.getDate()
+    );
+  const currentHour = Math.floor(thailandNow.getHours());
   const disableSimulateBtn = false;
   // isBeforeToday || (isToday && hour < currentHour);
 
@@ -720,10 +720,10 @@ function Map() {
     let usedHour = simHour;
 
     // ✅ ป้องกันเวลาย้อนหลัง
-    // if (disableSimulateBtn && !(marker.date && marker.hour)) {
-    //   toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
-    //   return;
-    // }
+    if (disableSimulateBtn && !(marker.date && marker.hour)) {
+      toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
+      return;
+    }
 
     if (marker.lat == null || marker.lng == null) {
       toast.error("ตำแหน่งไม่ถูกต้อง");
@@ -1029,7 +1029,7 @@ function Map() {
                 type="date"
                 lang="th-TH"
                 value={selectedMarker?.date ?? date}
-                // min={thailandNow.toISOString().slice(0, 10)}
+                min={thailandNow.toISOString().slice(0, 10)}
                 max={maxDateStr}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -1051,12 +1051,21 @@ function Map() {
                   เลือกชั่วโมง…
                 </option>
 
-                {Array.from({ length: 24 }, (_, i) => (
-                  <option key={i} value={i}>
-                    {i.toString().padStart(2, "0")}.00 -{" "}
-                    {((i + 1) % 24).toString().padStart(2, "0")}.00
-                  </option>
-                ))}
+                {Array.from({ length: 24 }, (_, i) => {
+                  const isPastHour =
+                    isBeforeToday || (isToday && i < currentHour);
+                  return (
+                    <option
+                      key={i}
+                      value={i}
+                      disabled={isPastHour}
+                      className={isPastHour ? "text-gray-400" : ""}
+                    >
+                      {i.toString().padStart(2, "0")}.00 -{" "}
+                      {((i + 1) % 24).toString().padStart(2, "0")}.00
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
