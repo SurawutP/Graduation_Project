@@ -1029,7 +1029,7 @@ function Map() {
                 type="date"
                 lang="th-TH"
                 value={selectedMarker?.date ?? date}
-                min={thailandNow.toISOString().slice(0, 10)}
+                // min={thailandNow.toISOString().slice(0, 10)}
                 max={maxDateStr}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
