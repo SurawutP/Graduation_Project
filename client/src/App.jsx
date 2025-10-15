@@ -11,8 +11,8 @@ import "react-toastify/dist/ReactToastify.css";
 import Login from "./page/login";
 import Map from "./page/map";
 import UserMap from "./components/UserMap";
-import History from "./components/history"; // ✅ เพิ่มบรรทัดนี้
-
+import History from "./components/History";
+import Profile from "./components/Profile"; // ✅ อย่าลืม import
 import authService from "./services/authService";
 
 function App() {
@@ -61,7 +61,7 @@ function App() {
           }
         />
 
-        {/* 🔹 แผนที่หลัก (สำหรับเจ้าหน้าที่ที่ล็อกอินแล้ว) */}
+        {/* 🔹 แผนที่หลัก */}
         <Route
           path="/map"
           element={
@@ -78,7 +78,19 @@ function App() {
           path="/history"
           element={
             isLoggedIn ? (
-              <History onLogout={handleLogout} /> // ✅ เพิ่ม route นี้
+              <History onLogout={handleLogout} />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+
+        {/* ✅ เพิ่มเส้นทางโปรไฟล์ */}
+        <Route
+          path="/profile"
+          element={
+            isLoggedIn ? (
+              <Profile onLogout={handleLogout} />
             ) : (
               <Navigate to="/login" replace />
             )

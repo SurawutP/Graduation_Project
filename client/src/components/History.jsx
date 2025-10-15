@@ -1,29 +1,29 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import { useEffect, useState } from "react";
 import {
   Calendar,
   Clock,
   MapPin,
   Activity,
-  LogOut,
-  Map,
   Search,
   Filter,
   X,
+  TrendingUp,
+  BarChart3,
 } from "lucide-react";
+import Navbar from "../components/navbar"; // ✅ เรียก Navbar จาก components
 
 function History({ onLogout }) {
   const [data, setData] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterProvince, setFilterProvince] = useState("");
-  const [isLoading, setIsLoading] = useState(false); // Added for loading state
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     setIsLoading(true);
-    axios
-      .get("http://localhost:3001/api/pm25")
-      .then((res) => {
-        setData(res.data);
+    fetch("http://localhost:3001/api/pm25")
+      .then((res) => res.json())
+      .then((data) => {
+        setData(data);
         setIsLoading(false);
       })
       .catch((err) => {
@@ -34,7 +34,7 @@ function History({ onLogout }) {
 
   const provinces = [
     ...new Set(data.map((item) => item.province).filter(Boolean)),
-  ].sort(); // Sorted provinces for better UX
+  ].sort();
 
   const filteredData = data.filter((item) => {
     const matchesSearch =
@@ -46,17 +46,17 @@ function History({ onLogout }) {
   });
 
   const getPM25Badge = (pm25) => {
-    if (pm25 > 0 && pm25 <= 15.0) return { level: "ดีมาก", color: "#03b0f5" };
+    if (pm25 > 0 && pm25 <= 15.0)
+      return { color: "#03b0f5", bg: "#E0F4FF", border: "#03b0f5" };
     else if (pm25 > 15.1 && pm25 <= 25.0)
-      return { level: "ดี", color: "#66CC00" };
+      return { color: "#66CC00", bg: "#F0FFE0", border: "#66CC00" };
     else if (pm25 > 25.1 && pm25 <= 37.5)
-      return { level: "ปานกลาง", color: "#FFCE00" };
+      return { color: "#FFCE00", bg: "#FFF9E0", border: "#FFCE00" };
     else if (pm25 > 37.6 && pm25 <= 75.0)
-      return { level: "เริ่มมีผลต่อสุขภาพ", color: "#FF6600" };
-    else return { level: "มีผลต่อสุขภาพ", color: "#FF0000" };
+      return { color: "#FF6600", bg: "#FFF0E0", border: "#FF6600" };
+    else return { color: "#FF0000", bg: "#FFE0E0", border: "#FF0000" };
   };
 
-  // Format date to Thai locale
   const formatDate = (dateStr) => {
     if (!dateStr) return "-";
     const date = new Date(dateStr);
@@ -68,210 +68,171 @@ function History({ onLogout }) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8 font-sans">
-      {/* Header */}
-      <div className="max-w-7xl mx-auto mb-8">
-        <div className="bg-white shadow-lg rounded-xl p-6 border border-gray-200">
-          <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
-            <div className="flex items-center gap-4">
-              <div className="bg-blue-500 p-3 rounded-xl">
-                <Activity className="text-white" size={32} />
-              </div>
-              <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
-                  ประวัติการจุดเผา
-                </h1>
-                <p className="text-gray-500 text-sm mt-1">
-                  ดูข้อมูลการเผาและค่า PM2.5 แบบเรียลไทม์
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => (window.location.href = "/map")}
-                className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-                aria-label="ไปที่หน้าแผนที่"
-              >
-                <span>แผนที่</span>
-              </button>
-              <button
-                onClick={onLogout}
-                className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
-                aria-label="ออกจากระบบ"
-              >
-                <LogOut size={18} />
-                <span>ออกจากระบบ</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      {/* ✅ ใช้ Navbar จาก components */}
+      <Navbar onLogout={onLogout} />
 
-      {/* Search and Filter */}
-      <div className="max-w-7xl mx-auto mb-8">
-        <div className="bg-white shadow-lg rounded-xl p-6 border border-gray-200">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={20}
-              />
-              <input
-                type="text"
-                placeholder="ค้นหาสถานที่หรือจังหวัด..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
-                aria-label="ค้นหาข้อมูล"
-              />
-              {searchTerm && (
-                <button
-                  onClick={() => setSearchTerm("")}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  aria-label="ล้างการค้นหา"
+      {/* Main Content */}
+      <div className="pt-24 max-w-7xl mx-auto px-4 md:px-6 pb-8">
+        {/* Search and Filter */}
+        <div className="mb-8">
+          <div className="bg-white shadow-xl rounded-2xl p-6 border border-gray-100">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Search
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"
+                  size={20}
+                />
+                <input
+                  type="text"
+                  placeholder="ค้นหาสถานที่หรือจังหวัด..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-12 pr-12 py-3.5 bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 text-gray-700 placeholder-gray-400"
+                />
+                {searchTerm && (
+                  <button
+                    onClick={() => setSearchTerm("")}
+                    className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    <X size={20} />
+                  </button>
+                )}
+              </div>
+              <div className="relative md:w-72">
+                <Filter
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"
+                  size={20}
+                />
+                <select
+                  value={filterProvince}
+                  onChange={(e) => setFilterProvince(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3.5 bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 appearance-none text-gray-700 font-medium"
                 >
-                  <X size={20} />
-                </button>
-              )}
-            </div>
-            <div className="relative md:w-64">
-              <Filter
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
-                size={20}
-              />
-              <select
-                value={filterProvince}
-                onChange={(e) => setFilterProvince(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors appearance-none"
-                aria-label="เลือกจังหวัด"
-              >
-                <option value="">ทุกจังหวัด</option>
-                {provinces.map((province) => (
-                  <option key={province} value={province}>
-                    {province}
-                  </option>
-                ))}
-              </select>
+                  <option value="">ทุกจังหวัด</option>
+                  {provinces.map((province) => (
+                    <option key={province} value={province}>
+                      {province}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Stats Cards */}
-      <div className="max-w-7xl mx-auto mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-        {[
-          {
-            title: "จำนวนทั้งหมด",
-            value: filteredData.length,
-            unit: "รายการ",
-          },
-          {
-            title: "พื้นที่รวม",
-            value: filteredData
-              .reduce((sum, item) => sum + (parseFloat(item.area_rai) || 0), 0)
-              .toFixed(2),
-            unit: "ไร่",
-          },
-          // {
-          //   title: "PM2.5 เฉลี่ย",
-          //   value: (
-          //     filteredData.reduce(
-          //       (sum, item) => sum + (parseFloat(item.pm25_max) || 0),
-          //       0
-          //     ) / (filteredData.filter((item) => item.pm25_max).length || 1)
-          //   ).toFixed(1),
-          //   unit: "µg/m³",
-          //   icon: <Activity size={40} className="text-blue-500" />,
-          // },
-        ].map((stat, index) => (
-          <div
-            key={index}
-            className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-500 text-sm font-medium">
+        {/* Stats Cards */}
+        <div className="mb-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[
+            {
+              title: "จำนวนทั้งหมด",
+              value: filteredData.length,
+              unit: "รายการ",
+            },
+            {
+              title: "พื้นที่รวม",
+              value: filteredData
+                .reduce(
+                  (sum, item) => sum + (parseFloat(item.area_rai) || 0),
+                  0
+                )
+                .toFixed(2),
+              unit: "ไร่",
+            },
+          ].map((stat, index) => (
+            <div
+              key={index}
+              className="bg-white border-2 border-gray-100 rounded-2xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:scale-[1.02]"
+            >
+              <div className="text-center">
+                <p className="text-gray-500 text-sm font-semibold uppercase tracking-wider mb-2">
                   {stat.title}
                 </p>
-                <p className="text-3xl font-bold text-gray-800 mt-1">
-                  {stat.value}
+                <p className="text-5xl font-bold text-gray-800">{stat.value}</p>
+                <p className="text-gray-400 text-sm font-medium mt-2">
+                  {stat.unit}
                 </p>
-                <p className="text-gray-400 text-xs mt-1">{stat.unit}</p>
               </div>
-              {stat.icon}
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      {/* Table */}
-      <div className="max-w-7xl mx-auto">
-        <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
+        {/* Table */}
+        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-100">
           <div className="overflow-x-auto">
             <table className="min-w-full">
-              <thead className="bg-gray-100 sticky top-0 z-10">
+              <thead className="bg-gradient-to-r from-gray-50 to-gray-100">
                 <tr>
                   {[
-                    "ID",
-                    "สถานที่",
-                    "จังหวัด",
-                    "วันที่",
-                    "เวลา",
-                    "พื้นที่",
-                    "PM2.5",
+                    { label: "สถานที่", icon: <MapPin size={16} /> },
+                    { label: "จังหวัด", icon: null },
+                    { label: "วันที่", icon: <Calendar size={16} /> },
+                    { label: "เวลา", icon: <Clock size={16} /> },
+                    { label: "พื้นที่", icon: null },
+                    { label: "PM2.5", icon: <Activity size={16} /> },
                   ].map((header) => (
                     <th
-                      key={header}
-                      className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider"
+                      key={header.label}
+                      className="px-6 py-5 text-left text-xs font-bold text-gray-700 uppercase tracking-wider"
                     >
-                      {header}
+                      <div className="flex items-center gap-2">
+                        {header.icon && (
+                          <span className="text-blue-500">{header.icon}</span>
+                        )}
+                        {header.label}
+                      </div>
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-100">
                 {isLoading ? (
                   <tr>
                     <td
-                      colSpan="7"
-                      className="px-6 py-12 text-center text-gray-500"
+                      colSpan="6"
+                      className="px-6 py-16 text-center text-gray-500"
                     >
-                      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-blue-500 mx-auto"></div>
-                      <p className="text-lg mt-3">กำลังโหลดข้อมูล...</p>
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-200 border-t-blue-600 mb-4"></div>
+                        <p className="text-xl font-semibold text-gray-700">
+                          กำลังโหลดข้อมูล...
+                        </p>
+                        <p className="text-sm text-gray-500 mt-2">
+                          โปรดรอสักครู่
+                        </p>
+                      </div>
                     </td>
                   </tr>
                 ) : filteredData.length === 0 ? (
                   <tr>
                     <td
-                      colSpan="7"
-                      className="px-6 py-12 text-center text-gray-500"
+                      colSpan="6"
+                      className="px-6 py-16 text-center text-gray-500"
                     >
-                      <Activity
-                        size={48}
-                        className="mx-auto mb-3 text-gray-400"
-                      />
-                      <p className="text-lg">ไม่พบข้อมูล</p>
-                      <p className="text-sm mt-2">
-                        ลองปรับการค้นหาหรือตัวกรองของคุณ
-                      </p>
+                      <div className="flex flex-col items-center justify-center">
+                        <div className="bg-gray-100 p-6 rounded-full mb-4">
+                          <Activity size={64} className="text-gray-400" />
+                        </div>
+                        <p className="text-xl font-semibold text-gray-700">
+                          ไม่พบข้อมูล
+                        </p>
+                        <p className="text-sm text-gray-500 mt-2">
+                          ลองปรับการค้นหาหรือตัวกรองของคุณ
+                        </p>
+                      </div>
                     </td>
                   </tr>
                 ) : (
-                  filteredData.map((item, index) => (
+                  filteredData.map((item) => (
                     <tr
                       key={item.id}
-                      className={`hover:bg-gray-50 transition-colors ${
-                        index % 2 === 0 ? "bg-white" : "bg-gray-50"
-                      }`}
+                      className="hover:bg-blue-50/50 transition-colors duration-150"
                     >
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-blue-100 text-blue-600 text-sm font-bold border border-blue-200">
-                          {item.id}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2">
-                          <MapPin size={18} className="text-gray-400" />
+                      <td className="px-6 py-5">
+                        <div className="flex items-center gap-3">
+                          <div className="bg-blue-100 p-2 rounded-lg">
+                            <MapPin size={18} className="text-blue-600" />
+                          </div>
                           <span
                             className="font-semibold text-gray-800 truncate max-w-xs"
                             title={item.location_name || "-"}
@@ -280,39 +241,38 @@ function History({ onLogout }) {
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-gray-800 font-medium">
-                        {item.province || "-"}
+                      <td className="px-6 py-5">
+                        <span className="text-gray-700 font-medium">
+                          {item.province || "-"}
+                        </span>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 text-gray-800">
-                          <Calendar size={18} className="text-gray-400" />
-                          <span className="font-medium">
-                            {formatDate(item.measure_time?.split(" ")[0])}
-                          </span>
-                        </div>
+                      <td className="px-6 py-5">
+                        <span className="text-gray-700 font-medium">
+                          {formatDate(item.measure_time?.split(" ")[0])}
+                        </span>
                       </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 text-gray-800">
-                          <Clock size={18} className="text-gray-400" />
-                          <span className="font-medium">
-                            {item.measure_time?.split(" ")[1] || "-"}
-                          </span>
-                        </div>
+                      <td className="px-6 py-5">
+                        <span className="font-mono font-semibold text-gray-800 bg-gray-100 px-3 py-1 rounded-lg">
+                          {item.measure_time?.split(" ")[1] || "-"}
+                        </span>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="text-gray-800 font-semibold">
+                      <td className="px-6 py-5">
+                        <span className="text-gray-800 font-bold text-lg">
                           {item.area_rai || "-"}{" "}
                           <span className="text-gray-400 text-sm font-normal">
                             ไร่
                           </span>
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-5">
                         {item.pm25_max ? (
                           <span
-                            className={`inline-flex items-center px-4 py-2 rounded-lg text-sm font-bold border-2 ${getPM25Badge(
-                              item.pm25_max
-                            )}`}
+                            className="inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold border-2 shadow-sm"
+                            style={{
+                              color: getPM25Badge(item.pm25_max).color,
+                              backgroundColor: getPM25Badge(item.pm25_max).bg,
+                              borderColor: getPM25Badge(item.pm25_max).border,
+                            }}
                           >
                             {item.pm25_max} µg/m³
                           </span>

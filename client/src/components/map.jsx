@@ -1004,7 +1004,7 @@ function Map() {
   );
 
   return (
-    <div className="container mx-auto relative">
+    <div className="container mx-auto relative px-6 mt-28">
       <div className="max-w-7xl mx-auto mb-10">
         <div className="bg-white shadow-lg rounded-2xl p-8 border border-gray-200 transition-all duration-300">
           {/* หัวข้อ */}
