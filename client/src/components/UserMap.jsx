@@ -741,7 +741,7 @@ function UserMap() {
   const [showCalendar, setShowCalendar] = useState(false);
   const mapRef = useRef();
   const calendarRef = useRef(null);
-
+  console.log(weatherData);
   // Extract available dates from markers (next 7 days including today)
   const availableDates = useMemo(() => {
     if (markers.length === 0) return [];
