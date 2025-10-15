@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 // import { useNavigate } from "react-router-dom";
 import {
   MapContainer,
@@ -447,7 +447,7 @@ async function simulateDispersion(marker) {
     const midpoints = [0.1, 0.3, 0.5, 0.7, 0.9];
     const subCircles = subCircleRadii.map((radius, index) => {
       const distance = maxDistance * midpoints[index];
-      const pm25 = calculateDecayPM25(pm25_max, distance, b, U, v_d);
+      const pm25 = calculateDecayPM25(pm25_max, distance, b, v_d);
       const circleLevel = getPMLevel(Number.parseFloat(pm25));
       return {
         radius,
@@ -458,7 +458,7 @@ async function simulateDispersion(marker) {
       };
     });
 
-    const pm25_maxCircle = calculateDecayPM25(pm25_max, maxRadius, b, U, v_d);
+    const pm25_maxCircle = calculateDecayPM25(pm25_max, maxRadius, b, v_d);
     const maxCircle = {
       radius: maxRadius,
       center: [marker.lat, marker.lng],
@@ -487,19 +487,212 @@ async function simulateDispersion(marker) {
   }
 }
 
+// Calendar component
+function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const today = new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok" });
+  const thailandToday = new Date(today); // 15 ตุลาคม 2568, 11:46 AM
+  const maxDate = new Date(thailandToday);
+  maxDate.setDate(thailandToday.getDate() + 6); // +6 วันจาก 15 = 21 ตุลาคม 2568
+
+  const monthNames = [
+    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
+  ];
+
+  const daysOfWeek = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+
+  const getDaysInMonth = (date) => {
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDayOfWeek = firstDay.getDay();
+
+    const days = [];
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push(null);
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      days.push(day);
+    }
+    return days;
+  };
+
+  const days = getDaysInMonth(currentMonth);
+
+  const isDateClickable = (day) => {
+    if (!day) return false;
+    const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+    return dateObj >= thailandToday && dateObj <= maxDate;
+  };
+
+  const hasData = (day) => {
+    if (!day) return false;
+    const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+    const dateStr = dateObj.toISOString().split('T')[0]; // Use UTC date for consistency
+    return availableDates.includes(dateStr);
+  };
+
+  const isDateSelected = (day) => {
+    if (!day || !selectedDate) return false;
+    const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+    const dateStr = dateObj.toISOString().split('T')[0]; // Use UTC date for consistency
+    return dateStr === selectedDate;
+  };
+
+  const handleDateClick = (day) => {
+  if (!day || !isDateClickable(day)) return;
+  const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+  const dateStr = dateObj.toISOString().split('T')[0]; // ใช้ UTC date
+  console.log("Selected Date from Calendar:", dateStr); // ล็อกเพื่อตรวจสอบ
+  onSelectDate(dateStr);
+  onClose();
+};
+
+  const goToPreviousMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
+  };
+
+  const goToNextMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
+  };
+
+  const handleToday = () => {
+    const todayStr = thailandToday.toISOString().split('T')[0]; // Use UTC date for consistency
+    onSelectDate(todayStr);
+    onClose();
+  };
+
+  const handleClear = () => {
+    onSelectDate("");
+    onClose();
+  };
+
+  return (
+    <div className="absolute top-full left-0 mt-2 bg-white rounded-lg shadow-xl border-2 border-slate-200 p-4 z-[9999] w-80">
+      <div className="flex items-center justify-between mb-4">
+        <button
+          onClick={goToPreviousMonth}
+          className="p-1 hover:bg-slate-100 rounded transition-colors"
+          aria-label="Previous month"
+          disabled={currentMonth <= new Date(thailandToday.getFullYear(), thailandToday.getMonth(), 1)}
+        >
+          <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <div className="font-semibold text-slate-900">
+          {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear() + 543}
+        </div>
+        <button
+          onClick={goToNextMonth}
+          className="p-1 hover:bg-slate-100 rounded transition-colors"
+          aria-label="Next month"
+          disabled={currentMonth >= new Date(maxDate.getFullYear(), maxDate.getMonth(), 1)}
+        >
+          <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1 mb-2">
+        {daysOfWeek.map((day) => (
+          <div key={day} className="text-center text-xs font-semibold text-slate-600 py-2">
+            {day}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7 gap-1">
+        {days.map((day, index) => {
+          const clickable = isDateClickable(day);
+          const selected = isDateSelected(day);
+          const dataAvailable = hasData(day);
+          return (
+            <button
+              key={index}
+              onClick={() => handleDateClick(day)}
+              disabled={!clickable}
+              className={`
+                aspect-square flex items-center justify-center text-sm rounded-md transition-all
+                ${!day ? "invisible" : ""}
+                ${
+                  selected
+                    ? "bg-blue-600 text-white font-bold shadow-md"
+                    : dataAvailable
+                      ? "bg-blue-50 text-blue-700 hover:bg-blue-100 font-medium"
+                      : clickable
+                        ? "bg-slate-50 text-slate-700 hover:bg-slate-100"
+                        : "text-slate-300 cursor-not-allowed"
+                }
+              `}
+            >
+              {day}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-200">
+        <button
+          onClick={handleClear}
+          className="px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 rounded-md transition-colors font-medium"
+        >
+          Clear
+        </button>
+        <button
+          onClick={handleToday}
+          className="px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 rounded-md transition-colors font-medium"
+        >
+          Today
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function UserMap() {
-  // const navigate = useNavigate();
   const DEFAULT_CENTER = [13.736717, 100.523186];
   const DEFAULT_ZOOM = 8;
 
   const [markers, setMarkers] = useState([]);
   const [selectedMarkerId, setSelectedMarkerId] = useState(null);
   const [selectedProvince, setSelectedProvince] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
   const [showAll, setShowAll] = useState(true);
   const [weatherData, setWeatherData] = useState(null);
   const [currentLatLng, setCurrentLatLng] = useState(DEFAULT_CENTER);
+  const [showCalendar, setShowCalendar] = useState(false);
   const mapRef = useRef();
-  console.log(weatherData);
+  const calendarRef = useRef(null);
+
+  // Extract available dates from markers (next 7 days including today)
+  const availableDates = useMemo(() => {
+    if (markers.length === 0) return [];
+
+    const dateSet = new Set();
+    const thailandToday = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok" }));
+    const maxDate = new Date(thailandToday);
+    maxDate.setDate(thailandToday.getDate() + 6); // 7 days including today (15-21 Oct 2025)
+
+    markers.forEach((marker) => {
+      if (marker.measure_time) {
+        const utcDate = new Date(marker.measure_time);
+        const thailandDate = new Date(utcDate.getTime() + 7 * 60 * 60 * 1000);
+        if (thailandDate >= thailandToday && thailandDate <= maxDate) {
+          const dateStr = thailandDate.toISOString().split('T')[0];
+          dateSet.add(dateStr);
+        }
+      }
+    });
+
+    // Sort dates in descending order (newest first)
+    return Array.from(dateSet).sort((a, b) => b.localeCompare(a));
+  }, [markers]);
+
   // Load markers from database
   useEffect(() => {
     fetch("http://localhost:3001/api/pm25")
@@ -529,7 +722,6 @@ function UserMap() {
             const subCircleRadius = dispersionRadius / 5;
             const subCircleRadii = Array(5).fill(subCircleRadius);
             const trueWindDir = (dir + 180) % 360; // กลับทิศลมให้ถูก
-            console.log("trueWindDir", trueWindDir);
             const subCircleCenters = calculateSubCircleCenters(
               item.lat,
               item.lng,
@@ -663,6 +855,21 @@ function UserMap() {
     }
   }, [selectedProvince]);
 
+  // Close calendar when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (calendarRef.current && !calendarRef.current.contains(event.target)) {
+        setShowCalendar(false);
+      }
+    };
+    if (showCalendar) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [showCalendar]);
+
   const handleProvinceChange = (e) => {
     const province = e.target.value;
     setSelectedProvince(province);
@@ -676,9 +883,11 @@ function UserMap() {
   };
 
   const toggleShowAll = () => {
-    setShowAll(!showAll);
-    if (!showAll) {
+    const newShowAll = !showAll;
+    setShowAll(newShowAll);
+    if (newShowAll) {
       setSelectedProvince("");
+      setSelectedDate("");
     }
   };
 
@@ -725,15 +934,29 @@ function UserMap() {
     (m) => m.result?.pm25_max && Number.parseFloat(m.result.pm25_max) > 37.5
   ).length;
 
-  const markersToShow = showAll
-    ? markers
-    : selectedProvince
-    ? markers.filter((m) => m.province === selectedProvince)
-    : markers;
+  const markersToShow = useMemo(() => {
+    let filtered = markers;
 
-  const provinceCount = selectedProvince
-    ? markers.filter((m) => m.province === selectedProvince).length
-    : markers.length;
+    if (selectedDate) {
+      console.log("Selected Date:", selectedDate); // เพิ่มการล็อกเพื่อตรวจสอบ
+      filtered = filtered.filter((m) => {
+        if (!m.measure_time) return false;
+        const utcDate = new Date(m.measure_time);
+        const thailandDate = new Date(utcDate.getTime() + 7 * 60 * 60 * 1000); // ปรับ +7 ชั่วโมง
+        const dateStr = thailandDate.toISOString().split('T')[0];
+        console.log("Marker Measure Time (Thailand):", dateStr, "ID:", m.id); // ล็อกเพื่อตรวจสอบ
+        return dateStr === selectedDate;
+      });
+    }
+
+    if (selectedProvince) {
+      filtered = filtered.filter((m) => m.province === selectedProvince);
+    }
+
+    if (showAll) return markers;
+
+    return filtered;
+  }, [markers, selectedDate, selectedProvince, showAll]);
 
   const toggleCircles = async (id) => {
     const selectedMarker = markers.find((m) => m.id === id);
@@ -789,6 +1012,44 @@ function UserMap() {
           </div>
 
           <div className="flex items-center gap-2">
+            <div className="relative" ref={calendarRef}>
+              <button
+                onClick={() => setShowCalendar(!showCalendar)}
+                className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm hover:border-blue-400 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all"
+              >
+                <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+                <span className="text-slate-700">
+                  {selectedDate
+                    ? new Date(selectedDate).toLocaleDateString("th-TH", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "ทุกวันที่"}
+                </span>
+              </button>
+
+              {showCalendar && (
+                <Calendar
+                  availableDates={availableDates}
+                  selectedDate={selectedDate}
+                  onSelectDate={(newDate) => {
+                    setSelectedDate(newDate);
+                    setShowAll(false);
+                    setShowCalendar(false);
+                  }}
+                  onClose={() => setShowCalendar(false)}
+                />
+              )}
+            </div>
+
             <select
               value={selectedProvince}
               onChange={handleProvinceChange}
@@ -802,13 +1063,19 @@ function UserMap() {
               ))}
             </select>
 
-            {selectedProvince && (
+            {(selectedProvince || selectedDate) && (
               <div className="px-3 py-1.5 bg-blue-50 rounded-lg border border-blue-200">
                 <p className="text-xs text-slate-700">
-                  <span className="font-semibold text-blue-600">
-                    {provinceCount}
-                  </span>{" "}
-                  จุด
+                  <span className="font-semibold text-blue-600">{markersToShow.length}</span> จุด
+                  {selectedDate && (
+                    <span className="ml-1">
+                      • {new Date(selectedDate).toLocaleDateString("th-TH", {
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </span>
+                  )}
+                  {selectedProvince && <span className="ml-1">• {selectedProvince}</span>}
                 </p>
               </div>
             )}
