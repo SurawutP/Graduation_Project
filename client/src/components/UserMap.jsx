@@ -286,6 +286,12 @@ function calculateSubCircleRadii(U) {
   return { subCircles: subCircleRadii, maxRadius: maxDistanceMeters };
 }
 
+function formatLocalDateString(dateObj) {
+  return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(dateObj.getDate()).padStart(2, "0")}`;
+}
 function calculateDecayPM25(pm25_max, distance, b, v_d) {
   const k = v_d / b;
   const pm25 = pm25_max * Math.exp(-k * distance);
@@ -560,7 +566,7 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
       currentMonth.getMonth(),
       day
     );
-    const dateStr = dateObj.toISOString().split("T")[0]; // Use UTC date for consistency
+    const dateStr = formatLocalDateString(dateObj);
     return availableDates.includes(dateStr);
   };
 
@@ -571,7 +577,7 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
       currentMonth.getMonth(),
       day
     );
-    const dateStr = dateObj.toISOString().split("T")[0]; // Use UTC date for consistency
+    const dateStr = formatLocalDateString(dateObj);
     return dateStr === selectedDate;
   };
 
@@ -582,9 +588,7 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
       currentMonth.getMonth(),
       day
     );
-    const dateStr = `${dateObj.getFullYear()}-${String(
-      dateObj.getMonth() + 1
-    ).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`; // ใช้ UTC date
+    const dateStr = formatLocalDateString(dateObj);; // ใช้ UTC date
     console.log("Selected Date from Calendar:", dateStr); // ล็อกเพื่อตรวจสอบ
     onSelectDate(dateStr);
     onClose();
@@ -1208,7 +1212,7 @@ function UserMap() {
         <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-green-300 hover:shadow-sm transition-all">
           <div className="flex items-center gap-3">
             <div className="bg-green-100 rounded-md p-1.5">
-              <div className="text-lg">📊</div>
+              <div className="text-lg"></div>
             </div>
             <div>
               <div className="text-2xl font-bold text-slate-900">{avgPM25}</div>
@@ -1221,7 +1225,7 @@ function UserMap() {
         <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-red-300 hover:shadow-sm transition-all">
           <div className="flex items-center gap-3">
             <div className="bg-red-100 rounded-md p-1.5">
-              <div className="text-lg">🔺</div>
+              <div className="text-lg"></div>
             </div>
             <div>
               <div className="text-2xl font-bold text-slate-900">
