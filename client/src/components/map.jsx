@@ -719,10 +719,10 @@ function Map() {
     let usedHour = simHour;
 
     // ✅ ป้องกันเวลาย้อนหลัง
-    if (disableSimulateBtn && !(marker.date && marker.hour)) {
-      toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
-      return;
-    }
+    // if (disableSimulateBtn && !(marker.date && marker.hour)) {
+    //   toast.error("ไม่สามารถจำลองเวลาที่ผ่านมาได้");
+    //   return;
+    // }
 
     if (marker.lat == null || marker.lng == null) {
       toast.error("ตำแหน่งไม่ถูกต้อง");
@@ -1051,15 +1051,8 @@ function Map() {
                 </option>
 
                 {Array.from({ length: 24 }, (_, i) => {
-                  const isPastHour =
-                    isBeforeToday || (isToday && i < currentHour);
                   return (
-                    <option
-                      key={i}
-                      value={i}
-                      disabled={isPastHour}
-                      className={isPastHour ? "text-gray-400" : ""}
-                    >
+                    <option key={i} value={i}>
                       {i.toString().padStart(2, "0")}.00 -{" "}
                       {((i + 1) % 24).toString().padStart(2, "0")}.00
                     </option>
