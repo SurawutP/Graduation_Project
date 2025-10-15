@@ -490,14 +490,26 @@ async function simulateDispersion(marker) {
 // Calendar component
 function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const today = new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok" });
+  const today = new Date().toLocaleString("en-US", {
+    timeZone: "Asia/Bangkok",
+  });
   const thailandToday = new Date(today); // 15 ตุลาคม 2568, 11:46 AM
   const maxDate = new Date(thailandToday);
   maxDate.setDate(thailandToday.getDate() + 6); // +6 วันจาก 15 = 21 ตุลาคม 2568
 
   const monthNames = [
-    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
+    "มกราคม",
+    "กุมภาพันธ์",
+    "มีนาคม",
+    "เมษายน",
+    "พฤษภาคม",
+    "มิถุนายน",
+    "กรกฎาคม",
+    "สิงหาคม",
+    "กันยายน",
+    "ตุลาคม",
+    "พฤศจิกายน",
+    "ธันวาคม",
   ];
 
   const daysOfWeek = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
@@ -524,43 +536,65 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
 
   const isDateClickable = (day) => {
     if (!day) return false;
-    const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+    const dateObj = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+      day
+    );
     return dateObj >= thailandToday && dateObj <= maxDate;
   };
 
   const hasData = (day) => {
     if (!day) return false;
-    const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-    const dateStr = dateObj.toISOString().split('T')[0]; // Use UTC date for consistency
+    const dateObj = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+      day
+    );
+    const dateStr = dateObj.toISOString().split("T")[0]; // Use UTC date for consistency
     return availableDates.includes(dateStr);
   };
 
   const isDateSelected = (day) => {
     if (!day || !selectedDate) return false;
-    const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-    const dateStr = dateObj.toISOString().split('T')[0]; // Use UTC date for consistency
+    const dateObj = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+      day
+    );
+    const dateStr = dateObj.toISOString().split("T")[0]; // Use UTC date for consistency
     return dateStr === selectedDate;
   };
 
   const handleDateClick = (day) => {
-  if (!day || !isDateClickable(day)) return;
-  const dateObj = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-  const dateStr = dateObj.toISOString().split('T')[0]; // ใช้ UTC date
-  console.log("Selected Date from Calendar:", dateStr); // ล็อกเพื่อตรวจสอบ
-  onSelectDate(dateStr);
-  onClose();
-};
+    if (!day || !isDateClickable(day)) return;
+    const dateObj = new Date(
+      currentMonth.getFullYear(),
+      currentMonth.getMonth(),
+      day
+    );
+    const dateStr = `${dateObj.getFullYear()}-${String(
+      dateObj.getMonth() + 1
+    ).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`; // ใช้ UTC date
+    console.log("Selected Date from Calendar:", dateStr); // ล็อกเพื่อตรวจสอบ
+    onSelectDate(dateStr);
+    onClose();
+  };
 
   const goToPreviousMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
+    setCurrentMonth(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1)
+    );
   };
 
   const goToNextMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
+    setCurrentMonth(
+      new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1)
+    );
   };
 
   const handleToday = () => {
-    const todayStr = thailandToday.toISOString().split('T')[0]; // Use UTC date for consistency
+    const todayStr = thailandToday.toISOString().split("T")[0]; // Use UTC date for consistency
     onSelectDate(todayStr);
     onClose();
   };
@@ -577,30 +611,60 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
           onClick={goToPreviousMonth}
           className="p-1 hover:bg-slate-100 rounded transition-colors"
           aria-label="Previous month"
-          disabled={currentMonth <= new Date(thailandToday.getFullYear(), thailandToday.getMonth(), 1)}
+          disabled={
+            currentMonth <=
+            new Date(thailandToday.getFullYear(), thailandToday.getMonth(), 1)
+          }
         >
-          <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          <svg
+            className="w-5 h-5 text-slate-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M15 19l-7-7 7-7"
+            />
           </svg>
         </button>
         <div className="font-semibold text-slate-900">
-          {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear() + 543}
+          {monthNames[currentMonth.getMonth()]}{" "}
+          {currentMonth.getFullYear() + 543}
         </div>
         <button
           onClick={goToNextMonth}
           className="p-1 hover:bg-slate-100 rounded transition-colors"
           aria-label="Next month"
-          disabled={currentMonth >= new Date(maxDate.getFullYear(), maxDate.getMonth(), 1)}
+          disabled={
+            currentMonth >=
+            new Date(maxDate.getFullYear(), maxDate.getMonth(), 1)
+          }
         >
-          <svg className="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          <svg
+            className="w-5 h-5 text-slate-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 5l7 7-7 7"
+            />
           </svg>
         </button>
       </div>
 
       <div className="grid grid-cols-7 gap-1 mb-2">
         {daysOfWeek.map((day) => (
-          <div key={day} className="text-center text-xs font-semibold text-slate-600 py-2">
+          <div
+            key={day}
+            className="text-center text-xs font-semibold text-slate-600 py-2"
+          >
             {day}
           </div>
         ))}
@@ -623,10 +687,10 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
                   selected
                     ? "bg-blue-600 text-white font-bold shadow-md"
                     : dataAvailable
-                      ? "bg-blue-50 text-blue-700 hover:bg-blue-100 font-medium"
-                      : clickable
-                        ? "bg-slate-50 text-slate-700 hover:bg-slate-100"
-                        : "text-slate-300 cursor-not-allowed"
+                    ? "bg-blue-50 text-blue-700 hover:bg-blue-100 font-medium"
+                    : clickable
+                    ? "bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    : "text-slate-300 cursor-not-allowed"
                 }
               `}
             >
@@ -674,7 +738,9 @@ function UserMap() {
     if (markers.length === 0) return [];
 
     const dateSet = new Set();
-    const thailandToday = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok" }));
+    const thailandToday = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "Asia/Bangkok" })
+    );
     const maxDate = new Date(thailandToday);
     maxDate.setDate(thailandToday.getDate() + 6); // 7 days including today (15-21 Oct 2025)
 
@@ -683,7 +749,7 @@ function UserMap() {
         const utcDate = new Date(marker.measure_time);
         const thailandDate = new Date(utcDate.getTime() + 7 * 60 * 60 * 1000);
         if (thailandDate >= thailandToday && thailandDate <= maxDate) {
-          const dateStr = thailandDate.toISOString().split('T')[0];
+          const dateStr = thailandDate.toISOString().split("T")[0];
           dateSet.add(dateStr);
         }
       }
@@ -943,7 +1009,7 @@ function UserMap() {
         if (!m.measure_time) return false;
         const utcDate = new Date(m.measure_time);
         const thailandDate = new Date(utcDate.getTime() + 7 * 60 * 60 * 1000); // ปรับ +7 ชั่วโมง
-        const dateStr = thailandDate.toISOString().split('T')[0];
+        const dateStr = thailandDate.toISOString().split("T")[0];
         console.log("Marker Measure Time (Thailand):", dateStr, "ID:", m.id); // ล็อกเพื่อตรวจสอบ
         return dateStr === selectedDate;
       });
@@ -1000,24 +1066,32 @@ function UserMap() {
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      <div className="bg-white shadow-lg border-b border-slate-200 px-6 py-4">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">
+      <div className="w-full bg-gradient-to-r from-[#0f172a] via-[#1e293b] to-[#0f172a] shadow-md">
+        <div className="w-full px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
+          {/* 🔹 ชื่อระบบ */}
+          <div className="text-center md:text-left">
+            <h1 className="text-2xl font-bold text-white tracking-wide">
               Air Quality Dashboard
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-gray-400 mt-1">
               ระบบติดตามคุณภาพอากาศ PM2.5
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* 🔹 ตัวควบคุม */}
+          <div className="flex items-center flex-wrap justify-center md:justify-end gap-3">
+            {/* ปุ่มเลือกวันที่ */}
             <div className="relative" ref={calendarRef}>
               <button
                 onClick={() => setShowCalendar(!showCalendar)}
-                className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm hover:border-blue-400 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-[#1e293b] text-gray-200 rounded-lg text-sm hover:bg-[#334155] focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
               >
-                <svg className="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg
+                  className="w-4 h-4 text-gray-300"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <path
                     strokeLinecap="round"
                     strokeLinejoin="round"
@@ -1025,13 +1099,17 @@ function UserMap() {
                     d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                   />
                 </svg>
-                <span className="text-slate-700">
+                <span className="text-gray-100">
                   {selectedDate
-                    ? new Date(selectedDate).toLocaleDateString("th-TH", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })
+                    ? (() => {
+                        const [year, month, day] = selectedDate.split("-");
+                        const dateObj = new Date(year, month - 1, day); // ใช้ local date ไม่ผ่าน UTC
+                        return dateObj.toLocaleDateString("th-TH", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        });
+                      })()
                     : "ทุกวันที่"}
                 </span>
               </button>
@@ -1050,10 +1128,11 @@ function UserMap() {
               )}
             </div>
 
+            {/* ตัวเลือกจังหวัด */}
             <select
               value={selectedProvince}
               onChange={handleProvinceChange}
-              className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all"
+              className="px-4 py-2 bg-[#1e293b] text-gray-100 rounded-lg text-sm hover:bg-[#334155] focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
             >
               <option value="">ทุกจังหวัด</option>
               {TH_PROVINCES.map((p) => (
@@ -1063,100 +1142,83 @@ function UserMap() {
               ))}
             </select>
 
-            {(selectedProvince || selectedDate) && (
-              <div className="px-3 py-1.5 bg-blue-50 rounded-lg border border-blue-200">
-                <p className="text-xs text-slate-700">
-                  <span className="font-semibold text-blue-600">{markersToShow.length}</span> จุด
-                  {selectedDate && (
-                    <span className="ml-1">
-                      • {new Date(selectedDate).toLocaleDateString("th-TH", {
-                        day: "numeric",
-                        month: "short",
-                      })}
-                    </span>
-                  )}
-                  {selectedProvince && <span className="ml-1">• {selectedProvince}</span>}
-                </p>
-              </div>
-            )}
-
-            <label className="flex items-center gap-2 px-3 py-1.5 bg-white rounded-lg border border-slate-300 cursor-pointer hover:bg-slate-50 transition-colors">
+            {/* Checkbox แสดงทั้งหมด */}
+            <label className="flex items-center gap-2 px-4 py-2 bg-[#1e293b] rounded-lg text-sm text-gray-100 cursor-pointer hover:bg-[#334155] transition-colors">
               <input
                 type="checkbox"
                 checked={showAll}
                 onChange={toggleShowAll}
-                className="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-1 focus:ring-blue-400"
+                className="w-4 h-4 rounded border-gray-500 text-blue-500 focus:ring-2 focus:ring-blue-500"
               />
-              <span className="text-xs text-slate-700">แสดงทั้งหมด</span>
+              <span>แสดงทั้งหมด</span>
             </label>
 
+            {/* ปุ่มตำแหน่งของฉัน */}
             <button
               onClick={getCurrentLocation}
-              className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors flex items-center gap-1.5"
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-md transition-colors"
             >
               📍 ตำแหน่งของฉัน
             </button>
           </div>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {/* Total Stations */}
-          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all">
-            <div className="flex items-center gap-3">
-              <div className="bg-blue-100 rounded-md p-1.5">
-                <div className="text-lg">📍</div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {/* Total Stations */}
+        <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all">
+          <div className="flex items-center gap-3">
+            <div className="bg-blue-100 rounded-md p-1.5">
+              <div className="text-lg">📍</div>
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-slate-900">
+                {totalStations}
               </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900">
-                  {totalStations}
-                </div>
-                <div className="text-xs text-slate-500">สถานีทั้งหมด</div>
-              </div>
+              <div className="text-xs text-slate-500">สถานีทั้งหมด</div>
             </div>
           </div>
+        </div>
 
-          {/* Unhealthy Count */}
-          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-orange-300 hover:shadow-sm transition-all">
-            <div className="flex items-center gap-3">
-              <div className="bg-orange-100 rounded-md p-1.5">
-                <div className="text-lg">⚠️</div>
+        {/* Unhealthy Count */}
+        <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-orange-300 hover:shadow-sm transition-all">
+          <div className="flex items-center gap-3">
+            <div className="bg-orange-100 rounded-md p-1.5">
+              <div className="text-lg">⚠️</div>
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-slate-900">
+                {unhealthyCount}
               </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900">
-                  {unhealthyCount}
-                </div>
-                <div className="text-xs text-slate-500">เกินมาตรฐาน</div>
-              </div>
+              <div className="text-xs text-slate-500">เกินมาตรฐาน</div>
             </div>
           </div>
+        </div>
 
-          {/* Average PM2.5 */}
-          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-green-300 hover:shadow-sm transition-all">
-            <div className="flex items-center gap-3">
-              <div className="bg-green-100 rounded-md p-1.5">
-                <div className="text-lg">📊</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900">
-                  {avgPM25}
-                </div>
-                <div className="text-xs text-slate-500">ค่าเฉลี่ย PM2.5</div>
-              </div>
+        {/* Average PM2.5 */}
+        <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-green-300 hover:shadow-sm transition-all">
+          <div className="flex items-center gap-3">
+            <div className="bg-green-100 rounded-md p-1.5">
+              <div className="text-lg">📊</div>
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-slate-900">{avgPM25}</div>
+              <div className="text-xs text-slate-500">ค่าเฉลี่ย PM2.5</div>
             </div>
           </div>
+        </div>
 
-          {/* Highest PM2.5 */}
-          <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-red-300 hover:shadow-sm transition-all">
-            <div className="flex items-center gap-3">
-              <div className="bg-red-100 rounded-md p-1.5">
-                <div className="text-lg">🔺</div>
+        {/* Highest PM2.5 */}
+        <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-red-300 hover:shadow-sm transition-all">
+          <div className="flex items-center gap-3">
+            <div className="bg-red-100 rounded-md p-1.5">
+              <div className="text-lg">🔺</div>
+            </div>
+            <div>
+              <div className="text-2xl font-bold text-slate-900">
+                {highestPM25}
               </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900">
-                  {highestPM25}
-                </div>
-                <div className="text-xs text-slate-500">สูงสุด PM2.5</div>
-              </div>
+              <div className="text-xs text-slate-500">สูงสุด PM2.5</div>
             </div>
           </div>
         </div>
