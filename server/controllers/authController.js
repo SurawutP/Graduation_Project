@@ -1,3 +1,4 @@
+const db = require("../models/db");
 const officerModel = require("../models/officerModel");
 const {
   generateToken,
@@ -201,11 +202,47 @@ const refreshToken = async (req, res) => {
     return sendError(res, "เกิดข้อผิดพลาดในการรีเฟรช token", 500, error);
   }
 };
+const updateProfile = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { fullname, email } = req.body;
+
+    if (!userId) {
+      return sendError(res, "ไม่พบผู้ใช้ในระบบ", 401);
+    }
+
+    // ✅ ป้องกัน undefined (ถ้าไม่มีค่า ให้ใช้ null แทน)
+    const safeFullname = fullname ?? null;
+    const safeEmail = email ?? null;
+
+    const [result] = await db.query(
+      `UPDATE officer 
+       SET fullname = ?, email = ?, updated_at = NOW()
+       WHERE id = ?`,
+      [safeFullname, safeEmail, userId]
+    );
+
+    if (result.affectedRows === 0) {
+      return sendError(res, "ไม่พบผู้ใช้ที่ต้องการอัปเดต", 404);
+    }
+
+    const [rows] = await db.query(
+      "SELECT id, fullname, username, email FROM officer WHERE id = ?",
+      [userId]
+    );
+
+    return sendSuccess(res, rows[0], "อัปเดตข้อมูลสำเร็จ ✅");
+  } catch (error) {
+    console.error("Update profile error:", error);
+    return sendError(res, "เกิดข้อผิดพลาดในการอัปเดตข้อมูล", 500, error);
+  }
+};
 
 module.exports = {
   register,
   login,
   getProfile,
+  updateProfile,
   changePassword,
   refreshToken,
 };

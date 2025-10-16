@@ -273,5 +273,16 @@ router.get("/weather-data", async (req, res) => {
     res.status(500).send("Error fetching weather data");
   }
 });
+router.post("/weather-data", async (req, res) => {
+  try {
+    const [result] = await db.query(
+      "SELECT * FROM open_meteo ORDER BY record_datetime DESC"
+    );
+    res.json(result);
+  } catch (err) {
+    console.log(err);
+    res.status(500).send("Error fetching weather data");
+  }
+});
 
 module.exports = router;

@@ -8,5 +8,5 @@ router.post("/login", authController.login);
 router.post("/refresh-token", authController.refreshToken);
 router.get("/profile", authenticateToken, authController.getProfile);
 router.put("/change-password", authenticateToken, authController.changePassword);
-
+router.put("/profile", authenticateToken, authController.updateProfile);
 module.exports = router;

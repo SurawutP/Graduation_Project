@@ -60,7 +60,7 @@ function Profile({ onLogout }) {
     try {
       const token = authService.getToken();
       const res = await axios.put(
-        `http://localhost:3001/api/auth/profile`,
+        "http://localhost:3001/api/auth/profile",
         {
           fullname: profile.fullname,
           email: profile.email,
@@ -72,12 +72,14 @@ function Profile({ onLogout }) {
 
       if (res.status === 200) {
         toast.success("บันทึกข้อมูลโปรไฟล์สำเร็จ ✅");
-        localStorage.setItem("user", JSON.stringify(profile));
+        const updatedUser = res.data.data; // ข้อมูล officer ที่ backend ส่งกลับ
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        setProfile(updatedUser);
         setIsEditing(false);
       }
     } catch (err) {
       console.error(err);
-      toast.error("ไม่สามารถบันทึกข้อมูลได้");
+      toast.error(err.response?.data?.message || "ไม่สามารถบันทึกข้อมูลได้");
     }
   };
 

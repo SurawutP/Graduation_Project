@@ -15,7 +15,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { toast } from "react-toastify";
 import axios from "axios";
-
+import { Cloud } from "lucide-react";
 // -----------------------------
 // Constants & Icons
 // -----------------------------
@@ -344,39 +344,7 @@ async function fetchDailyWeather(lat, lng, setWeatherData) {
 // Legend component
 function Legend() {}
 
-// Weather Widget component
-function WeatherWidget({ weatherData }) {
-  if (!weatherData) return null;
-
-  return (
-    <div className="bg-white rounded-2xl shadow-sm p-6 mt-5 border-2 border-slate-200">
-      <h3 className="font-bold text-base mb-5 text-slate-900">
-        สภาพอากาศรายวัน
-      </h3>
-      <div className="space-y-3">
-        {weatherData.time.slice(0, 5).map((time, index) => (
-          <div
-            key={index}
-            className="flex items-center justify-between py-3 border-b border-slate-100 last:border-0"
-          >
-            <span className="text-sm font-semibold text-slate-700">{time}</span>
-            <div className="flex items-center gap-4 text-sm">
-              <span className="text-slate-600">
-                {weatherData.temperature_2m_min[index]}° -{" "}
-                {weatherData.temperature_2m_max[index]}°
-              </span>
-              <span className="font-semibold text-blue-600">
-                {weatherData.wind_speed_10m_max[index]} km/h
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Simulate dispersion calculation
+// คำนวนวง
 async function simulateDispersion(marker) {
   if (!marker.area || Number.parseFloat(marker.area) <= 0) {
     return null;
@@ -493,7 +461,7 @@ async function simulateDispersion(marker) {
   }
 }
 
-// Calendar component
+// ปฎิทิน
 function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const today = new Date().toLocaleString("en-US", {
@@ -588,7 +556,7 @@ function Calendar({ availableDates, selectedDate, onSelectDate, onClose }) {
       currentMonth.getMonth(),
       day
     );
-    const dateStr = formatLocalDateString(dateObj);; // ใช้ UTC date
+    const dateStr = formatLocalDateString(dateObj); // ใช้ UTC date
     console.log("Selected Date from Calendar:", dateStr); // ล็อกเพื่อตรวจสอบ
     onSelectDate(dateStr);
     onClose();
@@ -745,7 +713,11 @@ function UserMap() {
   const [showCalendar, setShowCalendar] = useState(false);
   const mapRef = useRef();
   const calendarRef = useRef(null);
+  const [showBanner, setShowBanner] = useState(false);
   console.log(weatherData);
+ const highPMProvinces = useMemo(() => {
+   return markers.filter((m) => Number(m.result?.pm25_max) > 50);
+ }, [markers]);
   // Extract available dates from markers (next 7 days including today)
   const availableDates = useMemo(() => {
     if (markers.length === 0) return [];
@@ -868,7 +840,31 @@ function UserMap() {
         toast.error("ไม่สามารถดึงข้อมูล PM2.5 ได้: " + err.message);
       });
   }, []);
+  // useEffect(() => {
+  //   if (markers.length === 0) return;
 
+  //   if (highPMProvinces.length > 0) {
+  //     const names = highPMProvinces.map((m) => m.province).join(", ");
+  //     toast.error(`พบค่าฝุ่น PM2.5 สูงใน ${names}`, {
+  //       position: "top-center", // 🔹 แสดงตรงกลางบนจอ
+  //       autoClose: 6000, // 🔹 ปิดอัตโนมัติหลัง 6 วินาที
+  //       closeOnClick: true,
+  //       draggable: true,
+  //       pauseOnHover: true,
+  //       theme: "colored",
+  //     });
+  //   }
+  // }, [markers]);
+
+useEffect(() => {
+  if (highPMProvinces.length > 0) {
+    setShowBanner(true);
+    const timer = setTimeout(() => setShowBanner(false), 3000);
+    return () => clearTimeout(timer);
+  } else {
+    setShowBanner(false);
+  }
+}, [highPMProvinces]);
   // Get current location and load last position
   useEffect(() => {
     const lastPosition = localStorage.getItem("lastPosition");
@@ -989,30 +985,47 @@ function UserMap() {
     );
   };
 
-  const totalStations = markers.length;
+  const filteredMarkers =
+    selectedProvince && !showAll
+      ? markers.filter((m) => m.province === selectedProvince)
+      : markers;
+
+  const dateFilteredMarkers = selectedDate
+    ? filteredMarkers.filter((m) => {
+        if (!m.measure_time) return false;
+        const utcDate = new Date(m.measure_time);
+        const thailandDate = new Date(utcDate.getTime() + 7 * 60 * 60 * 1000);
+        const dateStr = thailandDate.toISOString().split("T")[0];
+        return dateStr === selectedDate;
+      })
+    : filteredMarkers;
+
+  const totalStations = dateFilteredMarkers.length;
+
   const avgPM25 =
-    markers.length > 0
+    dateFilteredMarkers.length > 0
       ? (
-          markers.reduce(
+          dateFilteredMarkers.reduce(
             (sum, m) =>
               sum +
               (m.result?.pm25_max ? Number.parseFloat(m.result.pm25_max) : 0),
             0
-          ) / markers.filter((m) => m.result?.pm25_max).length
+          ) / dateFilteredMarkers.filter((m) => m.result?.pm25_max).length
         ).toFixed(1)
       : "0.0";
+
   const highestPM25 =
-    markers.length > 0
+    dateFilteredMarkers.length > 0
       ? Math.max(
-          ...markers.map((m) =>
+          ...dateFilteredMarkers.map((m) =>
             m.result?.pm25_max ? Number.parseFloat(m.result.pm25_max) : 0
           )
         ).toFixed(1)
       : "0.0";
-  const unhealthyCount = markers.filter(
+
+  const unhealthyCount = dateFilteredMarkers.filter(
     (m) => m.result?.pm25_max && Number.parseFloat(m.result.pm25_max) > 37.5
   ).length;
-
   const markersToShow = useMemo(() => {
     let filtered = markers;
 
@@ -1048,7 +1061,6 @@ function UserMap() {
 
       // ถ้ามีผลจากฐานข้อมูลแล้ว ไม่ต้องจำลองใหม่
       if (selectedMarker.result && selectedMarker.result.isCalculated) {
-        console.log("ใช้ค่าจากฐานข้อมูล:", id);
         if (mapRef.current) {
           mapRef.current.flyTo([selectedMarker.lat, selectedMarker.lng], 13, {
             duration: 1,
@@ -1080,17 +1092,32 @@ function UserMap() {
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <div className="w-full bg-gradient-to-r from-[#0f172a] via-[#1e293b] to-[#0f172a] shadow-md">
+        {showBanner && highPMProvinces.length > 0 && (
+          <div className="fixed top-0 left-0 w-full bg-gradient-to-r from-red-600 via-orange-500 to-yellow-400 text-white py-3 px-4 text-center font-semibold z-50 shadow-lg animate-pulse transition-all duration-500">
+            ⚠️ พบค่าฝุ่น PM2.5 สูงใน {highPMProvinces.length} จังหวัดทั่วประเทศ
+            <div className="text-sm font-normal opacity-90">
+              ตัวอย่างเช่น:{" "}
+              {highPMProvinces
+                .slice(0, 5)
+                .map((m) => m.province)
+                .join(", ")}
+              {highPMProvinces.length > 5 && " ..."}
+            </div>
+          </div>
+        )}
         <div className="w-full px-8 py-4 flex flex-col md:flex-row items-center justify-between gap-3">
           {/* 🔹 ชื่อระบบ */}
-          <div className="text-center md:text-left">
-            <h1 className="text-2xl font-bold text-white tracking-wide">
-              Air Quality Dashboard
-            </h1>
-            <p className="text-sm text-gray-400 mt-1">
-              ระบบติดตามคุณภาพอากาศ PM2.5
-            </p>
+          <div className="flex items-center justify-center md:justify-start gap-3 text-center md:text-left">
+            <Cloud className="w-8 h-8 text-blue-400 drop-shadow-md" />
+            <div>
+              <h1 className="text-2xl font-bold text-white tracking-wide">
+                Air Quality Dashboard
+              </h1>
+              <p className="text-sm text-gray-400 mt-1">
+                ระบบติดตามคุณภาพอากาศ PM2.5
+              </p>
+            </div>
           </div>
-
           {/* 🔹 ตัวควบคุม */}
           <div className="flex items-center flex-wrap justify-center md:justify-end gap-3">
             {/* ปุ่มเลือกวันที่ */}
@@ -1177,7 +1204,7 @@ function UserMap() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
         {/* Total Stations */}
         <div className="bg-white rounded-lg p-4 border border-slate-200 hover:border-blue-300 hover:shadow-sm transition-all">
           <div className="flex items-center gap-3">
@@ -1188,7 +1215,7 @@ function UserMap() {
               <div className="text-2xl font-bold text-slate-900">
                 {totalStations}
               </div>
-              <div className="text-xs text-slate-500">สถานีทั้งหมด</div>
+              <div className="text-xs text-slate-500">จุดเผาทั้งหมด</div>
             </div>
           </div>
         </div>
@@ -1264,6 +1291,7 @@ function UserMap() {
                       },
                     }}
                   />
+
                   {m.id === selectedMarkerId && m.area && m.result && (
                     <Rectangle
                       bounds={calculateRectangleBounds(
@@ -1315,7 +1343,7 @@ function UserMap() {
         </div>
 
         {markers.length > 0 && (
-          <div className="w-[380px] bg-white shadow-xl border-l border-slate-200 overflow-hidden flex flex-col">
+          <div className="w-[380px] bg-white shadow-xl border-l border-slate-200 overflow-hidden flex flex-col mt-3">
             <div className="p-4 border-b border-slate-200">
               <h2 className="text-lg font-bold text-slate-900">
                 รายการพื้นที่ตรวจสอบ
@@ -1345,11 +1373,6 @@ function UserMap() {
                           {m.result && !m.result.isCalculated && (
                             <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold">
                               คำนวณใหม่
-                            </span>
-                          )}
-                          {m.result && m.result.isCalculated && (
-                            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">
-                              จากฐานข้อมูล
                             </span>
                           )}
                         </div>

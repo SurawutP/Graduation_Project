@@ -8,8 +8,8 @@ const create = async (officerData) => {
   const updated_at = new Date();
 
   const [result] = await db.execute(
-    "INSERT INTO officer (fullname, username, email, password, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-    [fullname, username, email, hashedPassword, created_at, updated_at]
+    "INSERT INTO officer (fullname, username, email, password, created_at ) VALUES (?, ?, ?, ?, ?)",
+    [fullname, username, email, hashedPassword, created_at ]
   );
 
   return result;
