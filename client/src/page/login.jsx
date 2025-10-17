@@ -72,11 +72,25 @@ const Login = ({ onLogin }) => {
       setIsRegistering(false);
       setRegisterData({ fullname: "", username: "", email: "", password: "" });
     } catch (error) {
-      console.error("Registration error:", error);
-      setRegisterError(
-        error.response?.data?.message || "การสมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่"
-      );
-      toast.error("การสมัครสมาชิกไม่สำเร็จ");
+      console.error("Registration error:", error.response?.data || error);
+      let backendMessage =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "การสมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่";
+      if (backendMessage.includes("Duplicate entry")) {
+        backendMessage = "ข้อมูลนี้มีอยู่ในระบบแล้ว";
+      }
+      setRegisterError(backendMessage);
+      toast.error(backendMessage, {
+        position: "top-right",
+        autoClose: 3000,
+        hideProgressBar: false,
+        closeOnClick: true,
+        pauseOnHover: true,
+        draggable: true,
+        theme: "colored",
+      });
     } finally {
       setRegisterLoading(false);
     }
@@ -296,6 +310,9 @@ const Login = ({ onLogin }) => {
                   >
                     รหัสผ่าน
                   </label>
+                  <span className="text-red-500 text-xs font-normal">
+                    (ต้องมีอย่างน้อย 6 ตัวอักษร)
+                  </span>
                 </div>
               </div>
 

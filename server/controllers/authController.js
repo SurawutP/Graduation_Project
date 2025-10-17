@@ -11,27 +11,35 @@ const register = async (req, res) => {
   try {
     const { fullname, username, email, password } = req.body;
 
+    // ✅ ตรวจสอบว่ากรอกครบหรือไม่
     if (!fullname || !username || !email || !password) {
       return sendError(res, "กรุณากรอกข้อมูลให้ครบถ้วน", 400);
     }
 
+    // ✅ ตรวจสอบความยาวรหัสผ่าน
     if (password.length < 6) {
       return sendError(res, "รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร", 400);
     }
 
-    // ตรวจว่าชื่อผู้ใช้ซ้ำหรือไม่
+    // ✅ ตรวจสอบรูปแบบอีเมล (regex)
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email)) {
+      return sendError(res, "รูปแบบอีเมลไม่ถูกต้อง", 400);
+    }
+
+    // ✅ ตรวจว่าชื่อผู้ใช้ซ้ำหรือไม่
     const existingOfficer = await officerModel.findByUsername(username);
     if (existingOfficer) {
       return sendError(res, "ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว", 400);
     }
 
-    // ตรวจว่าอีเมลซ้ำหรือไม่
+    // ✅ ตรวจว่าอีเมลซ้ำหรือไม่
     const existingEmail = await officerModel.findByEmail(email);
     if (existingEmail) {
       return sendError(res, "อีเมลนี้มีอยู่ในระบบแล้ว", 400);
     }
 
-    // บันทึกข้อมูล
+    // ✅ บันทึกข้อมูลใหม่
     const result = await officerModel.create({
       fullname,
       username,
@@ -50,11 +58,13 @@ const register = async (req, res) => {
       "ลงทะเบียนสำเร็จ",
       201
     );
+    
   } catch (error) {
     console.error("Register error:", error);
     return sendError(res, "เกิดข้อผิดพลาดในการลงทะเบียน", 500, error);
   }
 };
+
 
 const login = async (req, res) => {
   try {
