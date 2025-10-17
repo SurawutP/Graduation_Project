@@ -165,8 +165,9 @@ async function getProvinceFromLatLng(lat, lng) {
       js?.address?.county,
       js?.address?.region,
       js?.address?.administrative_area_level_1,
+      js?.address?.city,
     ].filter(Boolean);
-
+    console.log("Address details:", js?.address);
     console.log("Possible provinces from API:", possibleProvinces);
     return possibleProvinces[0] || "";
   } catch (err) {
@@ -180,6 +181,12 @@ function findMatchingProvince(provinceFromApi) {
   console.log("Trying to match province:", provinceFromApi);
   if (!provinceFromApi) return "";
 
+  if (
+    provinceFromApi.toLowerCase().includes("bangkok") ||
+    provinceFromApi.includes("กรุงเทพ")
+  ) {
+    return "กรุงเทพมหานคร";
+  }
   if (TH_PROVINCES.includes(provinceFromApi)) {
     console.log("Direct match found:", provinceFromApi);
     return provinceFromApi;
@@ -291,13 +298,10 @@ function calculateSubCircleCenters(lat, lng, radii, windDirection) {
   return centers;
 }
 
-// Calculate PM2.5 using decay rate k = v_d / (U * b)
+// ส่วนของ PM2.5 decay rate
 function calculateDecayPM25(pm25_max, distance, b, v_d) {
-  console.log("ระยะ", distance, "ความสูง", b, "vd", v_d);
   const k = v_d / b; // 1/m
-  console.log("", k);
   const pm25 = pm25_max * Math.exp(-k * distance);
-  console.log("", pm25);
   return parseFloat(pm25).toFixed(2);
 }
 
@@ -781,16 +785,17 @@ function Map() {
         console.log("🌬 ข้อมูลลมใหม่:", { U, b, dir });
       }
 
-      // ✅ คำนวณ Box Model
+      // คำนวณ Box Model
       const acres = areaRai * 0.39525691699605;
       const P = (4e7 * acres) / (24 * 3600);
       const A = acres * 4046.85642;
       const W = Math.sqrt(A) * (Math.SQRT2 / 2);
       const C0mg = P / (U * W * b);
+      const C0ug = C0mg * 1000;
+
       if (isNaN(C0mg) || !isFinite(C0mg))
         throw new Error("การคำนวณ Box Model ไม่ถูกต้อง");
 
-      const C0ug = C0mg * 1000;
       const pm10_min = parseFloat(0.6 * C0ug).toFixed(1);
       const pm10_max = parseFloat(0.75 * C0ug).toFixed(1);
       const pm25_min = parseFloat(0.36 * pm10_min).toFixed(1);
