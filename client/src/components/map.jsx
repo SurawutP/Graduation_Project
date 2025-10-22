@@ -704,17 +704,17 @@ function Map() {
     const isAreaChanged = false;
 
     // ✅ เงื่อนไข: หมุดจาก DB และไม่มีการเปลี่ยน → ไม่ต้องจำลองใหม่
-    if (
-      !isTempMarker &&
-      !isDateChanged &&
-      !isHourChanged &&
-      !isAreaChanged &&
-      !saveToDatabase
-    ) {
-      console.log("⏸ ไม่มีการเปลี่ยนแปลง → ใช้ข้อมูลจากฐานข้อมูลเดิม");
-      toast.info("ข้อมูลนี้ถูกจำลองและบันทึกไว้แล้ว ❌");
-      return;
-    }
+    // if (
+      // !isTempMarker &&
+      // !isDateChanged &&
+      // !isHourChanged &&
+      // !isAreaChanged &&
+      // !saveToDatabase
+    // ) {
+    //   console.log("⏸ ไม่มีการเปลี่ยนแปลง → ใช้ข้อมูลจากฐานข้อมูลเดิม");
+    //   toast.info("ข้อมูลนี้ถูกจำลองและบันทึกไว้แล้ว ❌");
+    //   return;
+    // }
 
     console.log("🌀 เริ่มจำลอง:", {
       id,
