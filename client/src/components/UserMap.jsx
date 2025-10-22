@@ -16,9 +16,7 @@ import L from "leaflet";
 import { toast } from "react-toastify";
 import axios from "axios";
 import { Cloud } from "lucide-react";
-// -----------------------------
-// Constants & Icons
-// -----------------------------
+
 const TH_PROVINCES = [
   "กรุงเทพมหานคร",
   "กระบี่",
@@ -187,9 +185,7 @@ const markerIcon = new L.Icon({
   shadowSize: [41, 41],
 });
 
-// -----------------------------
-// Helpers
-// -----------------------------
+
 function MapController() {
   const map = useMap();
   useEffect(() => {

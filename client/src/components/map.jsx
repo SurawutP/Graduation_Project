@@ -299,8 +299,9 @@ function calculateSubCircleCenters(lat, lng, radii, windDirection) {
 }
 
 // ส่วนของ PM2.5 decay rate
+
 function calculateDecayPM25(pm25_max, distance, b, v_d) {
-  const k = v_d / b; // 1/m
+  const k = v_d / b;
   const pm25 = pm25_max * Math.exp(-k * distance);
   return parseFloat(pm25).toFixed(2);
 }
@@ -351,7 +352,9 @@ function Map() {
   const [isLngError, setIsLngError] = useState(false);
   const [isAreaError, setIsAreaError] = useState(false);
   const mapRef = useRef();
+
   const v_d = 0.0024;
+
   useEffect(() => {
     fetch("http://localhost:3001/api/pm25")
       .then((res) => {
@@ -564,8 +567,11 @@ function Map() {
   };
 
   const handleLatChange = async (value) => {
-    setInputLat(value);
     const lat = parseFloat(value);
+    setInputLat(value);
+    if (selectedId) {
+      await updateMarker(selectedId, { lat });
+    }
     if (isNaN(lat) || lat < -90 || lat > 90) {
       setIsLatError(true);
     } else {
@@ -1033,10 +1039,16 @@ function Map() {
               <input
                 type="date"
                 lang="th-TH"
-                value={selectedMarker?.date ?? date}
+                value={date ?? selectedMarker?.date ?? ""}
                 min={thailandNow.toISOString().slice(0, 10)}
                 max={maxDateStr}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => {
+                  const newDate = e.target.value;
+                  setDate(newDate);
+                  if (selectedId) {
+                    updateMarker(selectedId, { date: newDate });
+                  }
+                }}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
@@ -1047,11 +1059,16 @@ function Map() {
                 ชั่วโมง
               </label>
               <select
-                value={selectedMarker?.hour ?? hour ?? ""}
-                onChange={(e) => setHour(Number(e.target.value))}
+                value={hour ?? selectedMarker?.hour ?? ""}
+                onChange={(e) => {
+                  const newHour = Number(e.target.value);
+                  setHour(newHour);
+                  if (selectedId) {
+                    updateMarker(selectedId, { hour: newHour });
+                  }
+                }}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
               >
-                {/* ✅ ค่า default แสดงข้อความเลือกก่อน */}
                 <option value="" disabled>
                   เลือกชั่วโมง…
                 </option>
