@@ -296,13 +296,13 @@ function calculateDecayPM25(pm25_max, distance, b, v_d) {
 
 // Determine PM2.5 level and color
 function getPMLevel(pmValue) {
-  if (pmValue > 0 && pmValue <= 15.0)
+  if (pmValue >= 0 && pmValue <= 15)
     return { level: "ดีมาก", color: "#03b0f5" };
-  else if (pmValue > 15.1 && pmValue <= 25.0)
+  else if (pmValue > 15 && pmValue <= 25)
     return { level: "ดี", color: "#66CC00" };
-  else if (pmValue > 25.1 && pmValue <= 37.5)
+  else if (pmValue > 25 && pmValue <= 37.5)
     return { level: "ปานกลาง", color: "#FFCE00" };
-  else if (pmValue > 37.6 && pmValue <= 75.0)
+  else if (pmValue > 37.5 && pmValue <= 75)
     return { level: "เริ่มมีผลต่อสุขภาพ", color: "#FF6600" };
   else return { level: "มีผลต่อสุขภาพ", color: "#FF0000" };
 }
