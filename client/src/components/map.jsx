@@ -1186,8 +1186,16 @@ function Map() {
             {/* ปุ่มควบคุม */}
             <div className="lg:col-span-6 md:col-span-2 flex flex-col sm:flex-row gap-3 mt-4">
               <button
-                onClick={() => selectedId && simulate(selectedId, false)}
-                disabled={disableSimulateBtn || !selectedId}
+                onClick={() => {
+                  if (isAreaError) {
+                    toast.error(
+                      "กรุณากรอกขนาดพื้นที่ระหว่าง 1 - 10,000 ไร่ ก่อนจำลอง"
+                    );
+                    return;
+                  }
+                  if (selectedId) simulate(selectedId, false);
+                }}
+                disabled={disableSimulateBtn || !selectedId || isAreaError}
                 className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-blue-600 px-4 py-2.5 font-medium text-white shadow-md hover:shadow-lg transition disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Check className="h-4 w-4" />
