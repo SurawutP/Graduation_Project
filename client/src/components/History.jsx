@@ -169,7 +169,7 @@ function History({ onLogout }) {
                     { label: "วันที่", icon: <Calendar size={16} /> },
                     { label: "เวลา", icon: <Clock size={16} /> },
                     { label: "พื้นที่", icon: null },
-                    { label: "PM2.5", icon: <Activity size={16} /> },
+                    { label: "PM2.5", icon: null },
                   ].map((header) => (
                     <th
                       key={header.label}
