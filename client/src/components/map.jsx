@@ -319,7 +319,6 @@ function getPMLevel(pmValue) {
   else return { level: "มีผลต่อสุขภาพ", color: "#FF0000" };
 }
 
-
 // -----------------------------
 // Component
 // -----------------------------
@@ -704,16 +703,6 @@ function Map() {
     // หมายเหตุ: ถ้าอยากให้ตรวจพื้นที่ด้วย ต้องเพิ่ม field prevArea ใน updateMarker
     const isAreaChanged = false;
 
-    // ✅ เงื่อนไข: หมุดจาก DB และไม่มีการเปลี่ยน → ไม่ต้องจำลองใหม่
-  //  if (!isTempMarker && !saveToDatabase && !isAreaChanged) {
-  //    // ✅ ถ้าวันหรือชั่วโมงเปลี่ยน ให้จำลองใหม่เสมอ
-  //    if (!isDateChanged && !isHourChanged) {
-  //      console.log("⏸ ไม่มีการเปลี่ยนแปลง → ใช้ข้อมูลจากฐานข้อมูลเดิม");
-  //      toast.info("ข้อมูลนี้ถูกจำลองและบันทึกไว้แล้ว ❌");
-  //      return;
-  //    }
-  //  }
-
     console.log("🌀 เริ่มจำลอง:", {
       id,
       isTempMarker,
@@ -1044,7 +1033,7 @@ function Map() {
                   const newDate = e.target.value;
                   setDate(newDate);
                   if (selectedId) {
-                   updateMarker(selectedId, { date: newDate }); 
+                    updateMarker(selectedId, { date: newDate });
                   }
                 }}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -1062,7 +1051,7 @@ function Map() {
                   const newHour = Number(e.target.value);
                   setHour(newHour);
                   if (selectedId) {
-                      updateMarker(selectedId, { hour: newHour });
+                    updateMarker(selectedId, { hour: newHour });
                   }
                 }}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none"

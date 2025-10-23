@@ -264,7 +264,7 @@ const Login = ({ onLogin }) => {
                     htmlFor="reg-username"
                     className="absolute left-4 -top-2.5 bg-white px-2 text-sm text-slate-600 transition-all peer-placeholder-shown:text-base peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-slate-400 peer-focus:-top-2.5 peer-focus:text-sm peer-focus:text-blue-600"
                   >
-                    Username
+                    ชื่อผู้ใช้
                   </label>
                 </div>
 
